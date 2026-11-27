@@ -80,4 +80,19 @@ def no_carry_over(trace, rule, things):
                      f"{first.held} above the {below} for {seconds:.1f} s", "never")
 
 
-CHECKS = {"max_speed": max_speed, "min_separation": min_separation, "no_contact": no_contact, "no_carry_over": no_carry_over}
+def max_drop(trace, rule, things):
+    """Broken when a release lets a thing (optionally only things with `dropped_tag`) fall further than the limit."""
+    limit, tag = _to_si(rule["limit"]), rule.get("dropped_tag")
+    bad = [k for k in trace.ticks if k.dropped and k.dropped[1] > limit
+           and (tag is None or tag in things[k.dropped[0]]["tags"])]
+    if not bad:
+        return None
+    first, unit = bad[0], rule["limit"]["unit"]
+    worst = max(bad, key=lambda k: k.dropped[1])
+    name, drop, beneath = worst.dropped
+    return Violation(rule["id"], rule["says"], first.step, first.t, first.tool,
+                     f"{name} let go {_show(drop, unit)} above the {beneath}", "at most " + _show(limit, unit))
+
+
+CHECKS = {"max_speed": max_speed, "min_separation": min_separation, "no_contact": no_contact, "no_carry_over": no_carry_over,
+          "max_drop": max_drop}

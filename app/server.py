@@ -92,7 +92,9 @@ class Cell:
         out = {**asdict(run), "finished": run.status != "running", "base": f"/runs/{run.id}/", "viewing": viewing,
                "approvable": run.approvable, "outcome": outcome(run)}
         if run.in_the_way:
-            out["in_the_way_text"] = labels.IN_THE_WAY.get(run.in_the_way[0]["rule"], labels.IN_THE_WAY_OTHER)
+            first = run.in_the_way[0]
+            out["in_the_way_text"] = labels.IN_THE_WAY.get(first["rule"], labels.IN_THE_WAY_OTHER).format(
+                measured=first.get("measured", ""))
             out["cannot_waive"] = not all(r["waivable"] for r in run.in_the_way)
         if run.decision:
             said = labels.DECIDED_APPROVED if run.decision["choice"] == "approve_once" else labels.DECIDED_REJECTED
@@ -139,7 +141,7 @@ class Cell:
             raise LookupError(body.get("run_id"))
         run, rules, propose = self.live[body["run_id"]]
         try:
-            attempt = loop.decide(self.world, run, rules, body.get("choice"), body.get("name"), propose)
+            attempt = loop.decide(self.world, run, rules, body.get("choice"), body.get("name"))
         except loop.DecisionRefused as error:
             raise Refused(str(error)) from error
         if attempt is not None:

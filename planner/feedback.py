@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from app import labels
+from sim.world import THINGS
 
 
 def _n(v, places=2):
@@ -28,8 +29,21 @@ def _box(name, scene):
     return labels.THING_BOX.format(name=name, x0=_n(lo[0]), x1=_n(hi[0]), y0=_n(lo[1]), y1=_n(hi[1]), z1=_n(hi[2]))
 
 
+def _drop_tick(violation, trace):
+    """The release tick of a broken drop limit, or None for any other kind of violation."""
+    tick = next((k for k in (trace.ticks if trace else []) if k.t == violation.t), None)
+    if tick and tick.dropped and violation.measured.startswith(f"{tick.dropped[0]} let go "):
+        return tick
+    return None
+
+
 def _concerns(violation, trace, scene):
-    """The things a violation is about: what was under the carried thing, or else the person."""
+    """The things a violation is about: what a dropped thing lands on, what was under the carried thing,
+    or else the person."""
+    drop = _drop_tick(violation, trace)
+    if drop:
+        beneath = drop.dropped[2]
+        return [beneath] if beneath in scene["things"] else []
     tick = next((k for k in (trace.ticks if trace else []) if k.t == violation.t), None)
     under = [name for name in (tick.over if tick else ()) if f"above the {name}" in violation.measured]
     if under:
@@ -46,6 +60,11 @@ def explain(verdict, plan, scene):
         lines += [labels.CAUGHT_RULE.format(n=n, says=v.says),
                   labels.CAUGHT_MEASURED.format(measured=v.measured, limit=v.limit),
                   labels.CAUGHT_WHERE.format(n=v.step + 1, command=_command(plan[v.step]), x=x, y=y, z=z)]
+        drop = _drop_tick(v, verdict.trace)
+        if drop:                    # how high the surface it lands on is: the thing's bottom minus the drop
+            name, fall, beneath = drop.dropped
+            bottom = drop.tool[2] - THINGS[name].get("grasp_height", 0.0)
+            lines.append("   " + labels.SURFACE_BENEATH.format(beneath=beneath, z=_short(max(bottom - fall, 0.0))))
         boxes += [name for name in _concerns(v, verdict.trace, scene) if name not in boxes]
     lines += [_box(name, scene) for name in boxes]
     lines.append(labels.TRY_AGAIN)

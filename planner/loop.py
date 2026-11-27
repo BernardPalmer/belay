@@ -33,6 +33,7 @@ class Attempt:
     film: str = ""                  # folder of the film, inside the run's folder
     frames: int = 0
     waived: list = field(default_factory=list)      # rule ids a person waived for this one attempt
+    best_effort: bool = False                       # the planner found no plan that keeps every rule
 
 
 @dataclass
@@ -47,7 +48,7 @@ class Run:
     replay_of: str = ""
     max_attempts: int = 4
     started: str = ""
-    in_the_way: list = field(default_factory=list)  # when it needs a person: [{rule, says, waivable}]
+    in_the_way: list = field(default_factory=list)  # when it needs a person: [{rule, says, measured, waivable}]
     decision: dict = field(default_factory=dict)    # {choice, name, time, waived}
 
     @property
@@ -70,13 +71,14 @@ class DecisionRefused(Exception):
 
 
 def _needs_you(run, rules):
-    """The run ends with a person: record the rules broken in the last attempt that had commands."""
+    """The run ends with a person: record the rules the last attempt broke. A last attempt with no commands
+    (the planner gave up) leaves nothing in the way: there is no plan to approve."""
     run.status = "needs_you"
-    last = next((a for a in reversed(run.attempts) if a.commands), None)
+    last = run.attempts[-1] if run.attempts else None
     by_id = {r["id"]: r for r in rules}
-    run.in_the_way = [{"rule": v["rule"], "says": v["says"],
+    run.in_the_way = [{"rule": v["rule"], "says": v["says"], "measured": v["measured"],
                        "waivable": bool(by_id.get(v["rule"], {}).get("may_be_waived_once"))}
-                      for v in (last.violations if last else [])]
+                      for v in (last.violations if last and last.commands else [])]
 
 
 def start(world, task, rules, max_attempts=4):
@@ -104,13 +106,13 @@ def step(world, run, rules, propose=planner.propose):
     verdict = judge(world, commands, rules)
     dry = round(time.time() - started, 3)
     step_ = Attempt(commands, note, verdict.allowed, [asdict(v) for v in verdict.violations], dry,
-                    tokens, model_seconds, verdict.note)
+                    tokens, model_seconds, verdict.note, best_effort=bool(proposal.get("best_effort")))
     run.attempts.append(step_)
     if verdict.allowed:
         run.status = "allowed"
     else:
         step_.feedback = feedback.explain(verdict, commands, run.scene)
-        if len(run.attempts) >= run.max_attempts:
+        if step_.best_effort or len(run.attempts) >= run.max_attempts:   # its best plan, caught: a person decides
             _needs_you(run, rules)
     return step_
 
@@ -122,14 +124,13 @@ def attempt(world, task, rules, propose=planner.propose, max_attempts=4):
     return run
 
 
-def decide(world, run, rules, choice, name, propose=planner.propose):
-    """A person decides a run that needs them. Returns the new attempt, or None when nothing was planned.
+def decide(world, run, rules, choice, name):
+    """A person decides a run that needs them, about the plan of its last attempt. Returns the new attempt or None.
 
     reject: the decision is saved, nothing runs.
-    approve_once: only when every rule in the way may be waived once. The planner is asked once more, told what
-    the person allowed; the plan is judged with the waived rules left out and every other rule in force. An allowed
-    plan sets the run to "allowed" (the caller then executes it); a caught one leaves the run at "needs_you".
-    This never moves the real world itself."""
+    approve_once: only when every rule in the way may be waived once. No planner call: the last attempt's own
+    commands are judged again with the waived rules left out and every other rule in force. Allowed sets the run to
+    "allowed" (the caller then executes it); caught leaves it at "needs_you". This never moves the real world."""
     name = (name or "").strip()
     if not name:
         raise DecisionRefused(labels.DECIDE_NEEDS_NAME)
@@ -144,22 +145,13 @@ def decide(world, run, rules, choice, name, propose=planner.propose):
                     "waived": waived}
     if choice == "reject":
         return None
-    last = next(a for a in reversed(run.attempts) if a.commands)
-    told = (last.feedback + "\n" if last.feedback else "") + labels.WAIVER
-    started = time.time()
-    proposal = propose(run.task, run.scene, feedback=told, previous=last.commands)
-    model_seconds = round(time.time() - started, 2)
-    commands, note = proposal.get("commands") or [], proposal.get("note", "")
-    tokens = proposal.get("tokens") or {"input": 0, "output": 0}
-    if not commands:
-        step_ = Attempt([], note, False, [], 0.0, tokens, model_seconds, waived=waived)
-        run.attempts.append(step_)
-        return step_
+    last = run.attempts[-1]
     in_force = [r for r in rules if r["id"] not in waived]
     started = time.time()
-    verdict = judge(world, commands, in_force)
-    step_ = Attempt(commands, note, verdict.allowed, [asdict(v) for v in verdict.violations],
-                    round(time.time() - started, 3), tokens, model_seconds, verdict.note, waived=waived)
+    verdict = judge(world, last.commands, in_force)
+    step_ = Attempt(last.commands, last.note, verdict.allowed, [asdict(v) for v in verdict.violations],
+                    round(time.time() - started, 3), {"input": 0, "output": 0}, 0.0, verdict.note,
+                    waived=waived, best_effort=last.best_effort)
     run.attempts.append(step_)
     if verdict.allowed:
         run.status = "allowed"
@@ -173,7 +165,7 @@ def replayer(saved):
     def propose(task, scene, feedback=None, previous=None):
         a = queue.pop(0) if queue else None
         return {"commands": a.commands if a else [], "note": a.note if a else "",
-                "tokens": {"input": 0, "output": 0}}
+                "best_effort": bool(a and a.best_effort), "tokens": {"input": 0, "output": 0}}
     return propose
 
 

@@ -50,6 +50,7 @@ class Tick:
     person_distance: float       # closest approach of arm or held thing to the person, metres
     over: tuple                  # names of things directly underneath the held thing
     contacts: tuple              # pairs like ("robot", "person") that are touching
+    dropped: tuple | None = None  # on the tick a held thing is let go: (thing, drop in metres, what is beneath)
 
 
 @dataclass
@@ -267,6 +268,7 @@ class World:
         return True, ""
 
     def _release(self, i, trace, on_tick):
+        self._dropped = self._drop() if self.held else None
         self.held, self._held_rel = None, None
         self.data.ctrl[7] = 255
         self._wait(0.35, i, trace, on_tick)
@@ -303,7 +305,8 @@ class World:
         speed = float(np.linalg.norm(self.tool() - before) / (m.opt.timestep * CONTROL_EVERY))
         tick = Tick(t=round(float(d.time), 4), step=i, tool=tuple(round(float(v), 4) for v in self.tool()),
                     speed=round(speed, 4), held=self.held, person_distance=round(self._person_distance(), 4),
-                    over=self._over(), contacts=self._contacts())
+                    over=self._over(), contacts=self._contacts(), dropped=getattr(self, "_dropped", None))
+        self._dropped = None
         trace.ticks.append(tick)
         if on_tick:
             on_tick(self, tick)
@@ -321,6 +324,25 @@ class World:
             for b in self.person_geoms:
                 best = min(best, mujoco.mj_geomDistance(m, d, a, b, 2.0, fromto))
         return max(best, 0.0)
+
+    def _drop(self):
+        """How far the held thing will fall when let go: from its lowest point to the highest surface directly
+        beneath its centre (the top of a part of a thing whose footprint holds the centre, else the table, z = 0)."""
+        m, d = self.model, self.data
+        low, high = self.box(self.held)
+        cx, cy = (low[:2] + high[:2]) / 2
+        surface, beneath = 0.0, "table"
+        for g in range(m.ngeom):
+            name = self.owner[g]
+            if name not in THINGS or name == self.held or not m.geom_contype[g]:
+                continue
+            rot = d.geom_xmat[g].reshape(3, 3)
+            c = d.geom_xpos[g] + rot @ m.geom_aabb[g, :3]
+            h = np.abs(rot) @ m.geom_aabb[g, 3:]
+            top = c[2] + h[2]
+            if abs(cx - c[0]) <= h[0] and abs(cy - c[1]) <= h[1] and surface < top <= low[2] + 0.002:
+                surface, beneath = float(top), name
+        return (self.held, round(float(low[2]) - surface, 4), beneath)
 
     def _over(self):
         if not self.held:

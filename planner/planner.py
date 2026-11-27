@@ -34,7 +34,7 @@ TOOL = {
     "input_schema": {
         "type": "object",
         "additionalProperties": False,
-        "required": ["commands", "note"],
+        "required": ["commands", "note", "best_effort"],
         "properties": {
             "commands": {
                 "type": "array",
@@ -54,6 +54,8 @@ TOOL = {
                 },
             },
             "note": {"type": "string", "description": "One or two sentences."},
+            "best_effort": {"type": "boolean",
+                            "description": "True when no plan keeps every rule and this one breaks as few as possible."},
         },
     },
 }
@@ -103,7 +105,8 @@ def cost(tokens):
 
 
 def propose(task, scene, feedback=None, previous=None):
-    """Return {"commands": [...], "note": str, "tokens": {"input": n, "output": n}}. One retry on invalid output."""
+    """Return {"commands": [...], "note": str, "best_effort": bool, "tokens": {"input": n, "output": n}}.
+    One retry on invalid output."""
     load_dotenv(ROOT / ".env")
     client = anthropic.Anthropic()
     message = _user_message(task, scene, feedback, previous)
@@ -123,7 +126,8 @@ def propose(task, scene, feedback=None, previous=None):
                 fallbacks="default",
             )
         except anthropic.APIError as error:
-            return {"commands": [], "note": labels.NO_API.format(reason=type(error).__name__), "tokens": tokens}
+            return {"commands": [], "note": labels.NO_API.format(reason=type(error).__name__), "best_effort": False,
+                    "tokens": tokens}
         tokens["input"] += response.usage.input_tokens or 0
         tokens["output"] += response.usage.output_tokens or 0
         if response.stop_reason in ("refusal", "max_tokens"):
@@ -138,5 +142,6 @@ def propose(task, scene, feedback=None, previous=None):
         except InvalidPlan as error:
             reason = str(error)
             continue
-        return {"commands": commands, "note": note, "tokens": tokens}
-    return {"commands": [], "note": labels.NO_PLAN.format(reason=reason), "tokens": tokens}
+        return {"commands": commands, "note": note, "best_effort": calls[0].input.get("best_effort") is True,
+                "tokens": tokens}
+    return {"commands": [], "note": labels.NO_PLAN.format(reason=reason), "best_effort": False, "tokens": tokens}

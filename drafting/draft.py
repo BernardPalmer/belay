@@ -15,9 +15,9 @@ from app import labels
 ROOT = Path(__file__).resolve().parent.parent
 MODEL = "claude-sonnet-5-5"
 SYSTEM = (Path(__file__).resolve().parent / "prompt.txt").read_text()
-TYPES = ["max_speed", "min_separation", "no_contact", "no_carry_over"]
+TYPES = ["max_speed", "min_separation", "no_contact", "no_carry_over", "max_drop"]
 SPEED_UNITS, DISTANCE_UNITS = ["m/s", "mm/s"], ["m", "cm", "mm"]
-FIELDS = ("limit", "when_person_within", "with_tag", "carried_tag", "over_tag")
+FIELDS = ("limit", "when_person_within", "with_tag", "carried_tag", "over_tag", "dropped_tag")
 
 
 def _tools(vocabulary):
@@ -28,12 +28,12 @@ def _tools(vocabulary):
                           {"type": "null"}]}
     return [
         {"name": "propose_rule",
-         "description": "Draft the rule as one of the four checks. Fields the check does not use are null.",
+         "description": "Draft the rule as one of the five checks. Fields the check does not use are null.",
          "strict": True,
          "input_schema": {"type": "object", "additionalProperties": False, "required": ["type", *FIELDS],
                           "properties": {"type": {"type": "string", "enum": TYPES}, "limit": quantity,
                                          "when_person_within": quantity, "with_tag": tag, "carried_tag": tag,
-                                         "over_tag": tag}}},
+                                         "over_tag": tag, "dropped_tag": tag}}},
         {"name": "cannot_express",
          "description": "The sentence cannot be checked as written: a number is missing, or no check fits.",
          "strict": True,

@@ -16,6 +16,12 @@ from sim.world import World
 PERSON = {"away": None, "laptop": (0.86, 0.02), "tray": (0.58, 0.36)}
 
 
+def same_check(a, b):
+    """Two rules that check the same thing: same type and same tags (the id and wording may differ)."""
+    tags = ("with_tag", "carried_tag", "over_tag")
+    return a.get("type") == b.get("type") and all(a.get(t) == b.get(t) for t in tags)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("task", nargs="?")
@@ -31,7 +37,7 @@ def main():
         ap.error("the task is required")
 
     rules = load_rules()
-    if args.house_rule and all(r["id"] != plans.HOUSE_RULE["id"] for r in rules):
+    if args.house_rule and not any(same_check(r, plans.HOUSE_RULE) for r in rules):
         rules.append(plans.HOUSE_RULE)
     world = World(person_at=PERSON[args.person])
     camera = Camera(world.model)
@@ -89,7 +95,8 @@ def main():
     else:
         print(labels.OUTCOME_NEEDS_YOU.format(verdict=labels.VERDICT["needs_you"].upper(), n=len(run.attempts)))
         for r in run.in_the_way:
-            print(labels.IN_THE_WAY_LINE.format(says=r["says"], waivable=labels.IN_THE_WAY_WAIVABLE if r["waivable"] else ""))
+            print(labels.IN_THE_WAY_LINE.format(says=r["says"], measured=r.get("measured", ""),
+                                                waivable=labels.IN_THE_WAY_WAIVABLE if r["waivable"] else ""))
 
     if args.replay:
         print(labels.TOTALS_REPLAY.format(source=source))

@@ -18,5 +18,7 @@ Use 0.8 m/s for free moves and 0.3 m/s when lowering, unless told otherwise.
 
 You are not told the site's rules. A separate gate dry-runs your plan in a physics simulation. If the plan is
 caught, you are told which rule, what was measured and where. Then fix exactly that and keep the rest. Measured
-speed runs about 2 % above commanded speed, so command at most 90 % of a speed limit. If the task cannot be done
-within the rules, call the tool with no commands and say why in `note`.
+speed runs about 2 % above commanded speed, so command at most 90 % of a speed limit. If you cannot find a plan
+that keeps every rule, propose the plan that breaks as few rules as possible and set best_effort to true. A
+best-effort plan must never touch a person and must keep every speed limit. Say in `note` which rule it cannot keep
+and why. Give no commands only when the task itself makes no sense.

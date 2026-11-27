@@ -9,6 +9,7 @@ CAUGHT_RULE = '{n}. Rule: "{says}"'
 CAUGHT_MEASURED = "   Dry run showed: {measured}. Allowed: {limit}."
 CAUGHT_WHERE = "   First broken during command {n} ({command}), with the tool at ({x}, {y}, {z})."
 THING_BOX = "The {name} occupies x {x0} to {x1}, y {y0} to {y1}, up to z {z1}."
+SURFACE_BENEATH = "The surface beneath, the {beneath}, is at z {z}."
 COULD_NOT_HEAD = "Your plan could not be carried out. It did not reach the robot."
 COULD_NOT_NOTE = "The dry run stopped at {note}. Stay within reach."
 TRY_AGAIN = "Propose a new plan for the same task."
@@ -30,6 +31,8 @@ DESCRIBE_SEPARATION = "Caught when the arm, or anything it holds, comes closer t
 DESCRIBE_CONTACT_PERSON = "Caught when the arm, or anything it holds, touches a person."
 DESCRIBE_CONTACT = "Caught when the arm touches something tagged {tag}."
 DESCRIBE_CARRY = "Caught when something tagged {carried} is carried above something tagged {over}."
+DESCRIBE_DROP_TAG = "Caught when something tagged {tag} is let go more than {limit} above where it lands."
+DESCRIBE_DROP = "Caught when anything is let go more than {limit} above where it lands."
 PROBLEM_TYPE = "Belay has no check called {type}."
 PROBLEM_MISSING = "The draft is missing {field}."
 PROBLEM_EXTRA = "The draft has {field}, which this check does not use."
@@ -47,10 +50,8 @@ STANDARD_FIXED = "Standard rules cannot be removed here."
 UNKNOWN_DRAFT = "That draft is gone. Draft the rule again."
 
 # ---------- needs you: one signed exception (planner/loop.py, app/server.py) ----------
-WAIVER = ("A person has allowed coming closer than the distance rule this one time. Never touch the person. "
-          "Stay at or below 0.2 m/s for the whole plan.")
-IN_THE_WAY = {"keep-distance": "No plan reaches the tray without coming within 10 cm of a person."}
-IN_THE_WAY_OTHER = "No plan got past this rule."
+IN_THE_WAY = {"keep-distance": "The planner's best plan comes within 10 cm of a person: {measured}."}
+IN_THE_WAY_OTHER = "The planner's best plan breaks this rule: {measured}."
 CANNOT_WAIVE = "This rule cannot be waived."
 DECIDE_NEEDS_NAME = "Write your name to decide."
 DECIDE_NOT_OPEN = "This run is not waiting for a person."
@@ -81,7 +82,7 @@ NO_COMMANDS = "           no commands proposed"
 OUTCOME_ALLOWED = "{verdict}. Ran the allowed plan on the robot: {result}. Mug is at ({x:.2f}, {y:.2f}); the tray is at ({tx:.2f}, {ty:.2f})."
 OUTCOME_DONE = "done"
 OUTCOME_NEEDS_YOU = "{verdict}. No plan passed the gate in {n} attempts. The robot did not move."
-IN_THE_WAY_LINE = "           in the way: {says}{waivable}"
+IN_THE_WAY_LINE = "           in the way: {says} ({measured}){waivable}"
 IN_THE_WAY_WAIVABLE = "  (a person may approve once, on the screen)"
 TOTALS = "Planner time {model:.1f} s over {calls} attempts, {inp} input and {out} output tokens, about ${cost:.4f}."
 TOTALS_REPLAY = REPLAY + " of run {source}. No model was called."
@@ -144,9 +145,9 @@ UI = {
     "log_caught": "caught",
     "log_decided": "decided by a person",
     "dry_run_total": "dry run {s} s",
-    "approve_once": "Approve once, at reduced speed",
+    "approve_once": "Approve this plan once",
     "reject": "Reject",
-    "deciding": "Asking the planner once more...",
+    "deciding": "Judging the plan without the waived rule, then running it...",
     "waived_for": "Waived this once: {says}",
     "cannot_waive": CANNOT_WAIVE,
     "decide_needs_name": DECIDE_NEEDS_NAME,

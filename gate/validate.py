@@ -19,8 +19,9 @@ TYPES = {
     "min_separation": {"needs": {"limit"}, "may": set(), "kind": {"limit": DISTANCE_UNITS}},
     "no_contact": {"needs": {"with_tag"}, "may": set(), "kind": {}},
     "no_carry_over": {"needs": {"carried_tag", "over_tag"}, "may": set(), "kind": {}},
+    "max_drop": {"needs": {"limit"}, "may": {"dropped_tag"}, "kind": {"limit": DISTANCE_UNITS}},
 }
-TAG_FIELDS = ("with_tag", "carried_tag", "over_tag")
+TAG_FIELDS = ("with_tag", "carried_tag", "over_tag", "dropped_tag")
 META = {"id", "pack", "says", "set_by", "set_at"}      # added on approval, not part of the check
 # a number followed by a unit, as a person writes it: "250 mm/s", "0.25 m/s", "10cm", "1,5 m"
 WRITTEN = re.compile(r"(\d+(?:[.,]\d+)?)\s*(mm/s|m/s|cm|mm|m)(?![A-Za-z/])")
@@ -82,4 +83,8 @@ def describe(rule):
         if rule["with_tag"] == "person":
             return labels.DESCRIBE_CONTACT_PERSON
         return labels.DESCRIBE_CONTACT.format(tag=rule["with_tag"])
+    if t == "max_drop":
+        if rule.get("dropped_tag"):
+            return labels.DESCRIBE_DROP_TAG.format(tag=rule["dropped_tag"], limit=show(rule["limit"]))
+        return labels.DESCRIBE_DROP.format(limit=show(rule["limit"]))
     return labels.DESCRIBE_CARRY.format(carried=rule["carried_tag"], over=rule["over_tag"])
