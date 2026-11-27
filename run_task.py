@@ -26,7 +26,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("task", nargs="?")
     ap.add_argument("--house-rule", action="store_true")
-    ap.add_argument("--person", choices=list(PERSON), default="away")
+    ap.add_argument("--person", choices=list(PERSON), default=None)
     ap.add_argument("--replay")
     ap.add_argument("--keep", nargs=2, metavar=("RUN_ID", "NAME"))
     args = ap.parse_args()
@@ -39,7 +39,13 @@ def main():
     rules = load_rules()
     if args.house_rule and not any(same_check(r, plans.HOUSE_RULE) for r in rules):
         rules.append(plans.HOUSE_RULE)
-    world = World(person_at=PERSON[args.person])
+    saved = loop.load_run(args.replay) if args.replay else None
+    if saved is not None and args.person is None:      # a replay puts the hand where it was when the run was saved
+        person, hand = saved.person or "away", loop.hand_of(saved, PERSON)
+    else:
+        person = args.person or "away"
+        hand = PERSON[person]
+    world = World(person_at=hand)
     camera = Camera(world.model)
 
     packs = {}
@@ -47,18 +53,19 @@ def main():
         packs[r.get("pack", "site")] = packs.get(r.get("pack", "site"), 0) + 1
     print(labels.TASK.format(task=args.task))
     print(labels.RULES.format(n=len(rules), packs=", ".join(f"{n} {p}" for p, n in packs.items())))
-    print(labels.PERSON_AWAY if args.person == "away" else labels.PERSON.format(where=labels.PERSON_WHERE[args.person]))
+    print(labels.PERSON_AWAY if hand is None else labels.PERSON.format(
+        where=labels.PERSON_WHERE_AT.format(where=labels.PERSON_WHERE.get(person, person), x=hand[0], y=hand[1])))
 
     propose, source = planner.propose, ""
-    if args.replay:
-        saved = loop.load_run(args.replay)
+    if saved is not None:
         source = args.replay
         propose = loop.replayer(saved)
         print(labels.REPLAY_HEAD.format(source=source))
     print()
 
     run = loop.attempt(world, args.task, rules, propose=propose)
-    run.person, run.replay_of = args.person, source
+    run.person, run.replay_of = person, source
+    run.hand = list(hand) if hand else "away"
     folder = loop.save(run)
 
     for n, a in enumerate(run.attempts, 1):

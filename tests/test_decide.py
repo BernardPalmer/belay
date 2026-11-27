@@ -83,9 +83,24 @@ def test_approve_once_runs_that_same_plan_without_asking_the_planner(tmp_path):
     assert back.decision == run.decision and back.attempts[-1].waived == ["keep-distance"]
 
 
-def test_a_best_effort_plan_that_touches_the_person_can_only_be_rejected():
+def test_a_best_effort_plan_that_touches_the_person_gets_feedback_and_another_attempt():
     world = World(person_at=HAND_ON_TRAY)
-    run = best_plan_run(world, slow)
+    propose = planner_of(slow, slow_near_edge, best_effort=True)
+    run = loop.attempt(world, TASK, RULES, propose=propose)
+    first = run.attempts[0]
+    assert first.best_effort and {v["rule"] for v in first.violations} == {"keep-distance", "never-touch-a-person"}
+    assert len(run.attempts) == 2                                        # not needs_you after the first
+    told = propose.told[1]
+    assert '"Stay at least 10 cm away from a person." (a person may waive this once)' in told
+    assert '"Never touch a person." (this can never be waived)' in told
+    assert run.status == "needs_you" and [r["rule"] for r in run.in_the_way] == ["keep-distance"] and run.approvable
+    assert unmoved(world)
+
+
+def test_a_run_that_ends_on_a_rule_that_cannot_be_waived_can_only_be_rejected():
+    world = World(person_at=HAND_ON_TRAY)
+    run = loop.attempt(world, TASK, RULES, propose=planner_of(slow, best_effort=True))
+    assert run.status == "needs_you" and len(run.attempts) == 5          # it kept trying, up to the limit
     assert {r["rule"] for r in run.in_the_way} == {"keep-distance", "never-touch-a-person"}
     assert not run.approvable
     with pytest.raises(loop.DecisionRefused, match="cannot be waived"):
@@ -107,10 +122,10 @@ def test_reject_runs_nothing_and_a_decision_needs_a_name():
         loop.decide(world, run, RULES, "approve_once", "Ada")
 
 
-def test_four_caught_plans_without_best_effort_still_need_you_with_the_last_ones_rules():
+def test_five_caught_plans_without_best_effort_still_need_you_with_the_last_ones_rules():
     world = World(person_at=HAND_ON_TRAY)
     run = loop.attempt(world, TASK, RULES, propose=planner_of(slow_near_edge))
-    assert run.status == "needs_you" and len(run.attempts) == 4
+    assert run.status == "needs_you" and len(run.attempts) == 5
     assert [r["rule"] for r in run.in_the_way] == ["keep-distance"] and run.approvable
 
 
@@ -137,3 +152,13 @@ def test_a_replayed_run_stops_at_the_saved_best_plan_and_approves_it_again():
     attempt = loop.decide(again, rerun, RULES, "approve_once", "Grace")
     assert attempt.commands == run.attempts[0].commands and attempt.allowed
     assert np.allclose(again.tool(), World(person_at=HAND_ON_TRAY).tool())      # decided, not yet run
+
+
+def test_a_run_stores_where_the_hand_was_and_older_runs_fall_back_to_the_preset():
+    presets = {"away": None, "tray": (0.48, 0.36)}
+    run = loop.Run(task=TASK, scene={}, person="tray", hand=[0.58, 0.36])
+    assert loop.hand_of(run, presets) == (0.58, 0.36)                  # stored: wins over today's preset
+    assert loop.hand_of(loop.Run(task=TASK, scene={}, person="tray"), presets) == (0.48, 0.36)
+    assert loop.hand_of(loop.Run(task=TASK, scene={}, person="tray", hand="away"), presets) is None
+    kept = loop.load_run("replays/the-drop/run.json")
+    assert kept.hand == [0.58, 0.36]

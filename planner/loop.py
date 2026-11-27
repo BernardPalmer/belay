@@ -46,7 +46,8 @@ class Run:
     rules: list = field(default_factory=list)
     person: str = "away"
     replay_of: str = ""
-    max_attempts: int = 4
+    max_attempts: int = 5
+    hand: object = None             # where the person's hand was: [x, y], "away", or None in runs saved before this
     started: str = ""
     in_the_way: list = field(default_factory=list)  # when it needs a person: [{rule, says, measured, waivable}]
     decision: dict = field(default_factory=dict)    # {choice, name, time, waived}
@@ -81,7 +82,7 @@ def _needs_you(run, rules):
                       for v in (last.violations if last and last.commands else [])]
 
 
-def start(world, task, rules, max_attempts=4):
+def start(world, task, rules, max_attempts=5):
     """A new run: the scene as it is now, no attempts yet, no model call."""
     return Run(task=task, scene=world.describe(), rules=[r["id"] for r in rules], status="running",
                max_attempts=max_attempts, started=datetime.now().isoformat(timespec="seconds"))
@@ -111,13 +112,18 @@ def step(world, run, rules, propose=planner.propose):
     if verdict.allowed:
         run.status = "allowed"
     else:
-        step_.feedback = feedback.explain(verdict, commands, run.scene)
-        if step_.best_effort or len(run.attempts) >= run.max_attempts:   # its best plan, caught: a person decides
+        waivable = {r["id"] for r in rules if r.get("may_be_waived_once")}
+        broken = {v.rule for v in verdict.violations}
+        # its best plan, caught only for rules a person may waive: a person decides. Anything else goes back.
+        decide_now = step_.best_effort and broken and broken <= waivable
+        step_.feedback = feedback.explain(verdict, commands, run.scene,
+                                          waivable=waivable if step_.best_effort else None)
+        if decide_now or len(run.attempts) >= run.max_attempts:
             _needs_you(run, rules)
     return step_
 
 
-def attempt(world, task, rules, propose=planner.propose, max_attempts=4):
+def attempt(world, task, rules, propose=planner.propose, max_attempts=5):
     run = start(world, task, rules, max_attempts)
     while run.status == "running":
         step(world, run, rules, propose)
@@ -156,6 +162,16 @@ def decide(world, run, rules, choice, name):
     if verdict.allowed:
         run.status = "allowed"
     return step_
+
+
+def hand_of(run, presets):
+    """Where the person's hand was in a run: the stored position, or for runs saved before it was stored, the
+    position of its preset."""
+    if run.hand == "away":
+        return None
+    if isinstance(run.hand, (list, tuple)) and len(run.hand) == 2:
+        return tuple(run.hand)
+    return presets.get(run.person or "away")
 
 
 def replayer(saved):

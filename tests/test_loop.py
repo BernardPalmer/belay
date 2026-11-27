@@ -33,11 +33,11 @@ def test_caught_then_allowed():
     assert "Never carry liquids over electronics." in propose.calls[1]["feedback"]
 
 
-def test_always_caught_needs_you_and_the_real_world_has_not_moved():
+def test_always_caught_needs_you_after_five_and_the_real_world_has_not_moved():
     world = World()
     tool, mug, clock = world.tool().copy(), world.position("mug"), world.data.time
     run = loop.attempt(world, "Move the coffee to the tray.", ALL, propose=fake(plans.straight))
-    assert run.status == "needs_you" and len(run.attempts) == 4
+    assert run.status == "needs_you" and len(run.attempts) == 5
     assert not any(a.allowed for a in run.attempts)
     assert np.allclose(world.tool(), tool) and np.allclose(world.position("mug"), mug) and world.data.time == clock
     assert world.held is None

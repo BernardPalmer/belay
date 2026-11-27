@@ -471,5 +471,9 @@
  "max_attempts": 4,
  "started": "2026-11-27T18:28:05",
  "in_the_way": [],
- "decision": {}
+ "decision": {},
+ "hand": [
+  0.58,
+  0.36
+ ]
 }

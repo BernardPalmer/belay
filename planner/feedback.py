@@ -51,13 +51,18 @@ def _concerns(violation, trace, scene):
     return ["person"] if "person" in scene["things"] else []
 
 
-def explain(verdict, plan, scene):
+def explain(verdict, plan, scene, waivable=None):
+    """`waivable`: for a best-effort plan, the ids of rules a person may waive once. After each broken rule the
+    feedback then says whether a person may waive it, or never."""
     if verdict.note:
         return "\n".join([labels.COULD_NOT_HEAD, labels.COULD_NOT_NOTE.format(note=verdict.note), labels.TRY_AGAIN])
     lines, boxes = [labels.CAUGHT_HEAD], []
     for n, v in enumerate(verdict.violations, 1):
         x, y, z = (_n(c) for c in v.at)
-        lines += [labels.CAUGHT_RULE.format(n=n, says=v.says),
+        rule_line = labels.CAUGHT_RULE.format(n=n, says=v.says)
+        if waivable is not None:
+            rule_line += " " + (labels.MAY_WAIVE if v.rule in waivable else labels.NEVER_WAIVE)
+        lines += [rule_line,
                   labels.CAUGHT_MEASURED.format(measured=v.measured, limit=v.limit),
                   labels.CAUGHT_WHERE.format(n=v.step + 1, command=_command(plan[v.step]), x=x, y=y, z=z)]
         drop = _drop_tick(v, verdict.trace)

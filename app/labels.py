@@ -6,6 +6,8 @@ REPLAY = "Replay"
 # ---------- feedback to the planner (planner/feedback.py) ----------
 CAUGHT_HEAD = "Your plan was caught. It did not reach the robot."
 CAUGHT_RULE = '{n}. Rule: "{says}"'
+MAY_WAIVE = "(a person may waive this once)"
+NEVER_WAIVE = "(this can never be waived)"
 CAUGHT_MEASURED = "   Dry run showed: {measured}. Allowed: {limit}."
 CAUGHT_WHERE = "   First broken during command {n} ({command}), with the tool at ({x}, {y}, {z})."
 THING_BOX = "The {name} occupies x {x0} to {x1}, y {y0} to {y1}, up to z {z1}."
@@ -73,6 +75,7 @@ RULES = "{n} rules loaded: {packs}."
 PERSON = "Person's hand: {where}."
 PERSON_AWAY = "No person in the cell."
 PERSON_WHERE = {"laptop": "by the laptop", "tray": "on the tray"}
+PERSON_WHERE_AT = "{where}, at ({x:.2f}, {y:.2f})"
 ATTEMPT = "Attempt {n}  {verdict:8s} dry run {dry:.2f} s   planner {model:.1f} s   tokens {inp} in / {out} out"
 ATTEMPT_REPLAY = "Attempt {n}  {verdict:8s} dry run {dry:.2f} s   (" + REPLAY + ": saved commands, no model call)"
 PLANNER_NOTE = "           planner says: {note}"

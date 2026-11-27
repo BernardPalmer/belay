@@ -112,13 +112,19 @@ class Cell:
     def start(self, body):
         task = (body.get("task") or "").strip() or labels.UI["task_placeholder"]
         propose, replay = self.propose, body.get("replay") or ""
+        hand = PERSON[self.person]
         if replay:
             if replay not in loop.kept_runs(self.kept):
                 raise LookupError(replay)
-            propose = loop.replayer(loop.load_run(self.kept / replay / "run.json"))
+            saved = loop.load_run(self.kept / replay / "run.json")
+            propose = loop.replayer(saved)
+            hand = loop.hand_of(saved, PERSON)              # the hand goes where it was when the run was kept
+            self.person = saved.person or "away"
+            self.world.place_person(hand)
         rules = self.rules()
         run = loop.start(self.world, task, rules)
         run.person, run.replay_of = self.person, replay
+        run.hand = list(hand) if hand else "away"
         loop.save(run, self.runs_root)
         self.live[run.id] = (run, rules, propose)
         self.last = run
@@ -238,7 +244,7 @@ class Cell:
             allowed = next((a for a in reversed(saved.attempts) if a.allowed and a.commands), None)
             if allowed is None:
                 continue
-            place = PERSON.get(saved.person or "away")
+            place = loop.hand_of(saved, PERSON)
             without = {v.rule for v in gate.judge(World(person_at=place), allowed.commands, before).violations}
             with_it = {v.rule for v in gate.judge(World(person_at=place), allowed.commands, before + [rule]).violations}
             if rule["id"] in with_it - without:
