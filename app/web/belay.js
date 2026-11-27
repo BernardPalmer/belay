@@ -26,6 +26,7 @@ const VIEWS = ["live", "rules", "log"];
 function showView(name) {
   if (!VIEWS.includes(name)) name = "live";
   for (const v of VIEWS) $("view-" + v).hidden = v !== name;
+  if (name === "log") loadLog();
   document.querySelectorAll(".nav a").forEach((a) => a.classList.toggle("active", a.dataset.view === name));
   if (location.hash !== "#" + name) history.replaceState(null, "", "#" + name);
 }
@@ -126,6 +127,10 @@ function renderAttempt(r, a, n) {
     li.append(el("p", "", fmt(L.dry_run_showed, { measured: v.measured })));
     li.append(el("p", "", fmt(L.allowed_limit, { limit: v.limit })));
   }
+  for (const id of a.waived || []) {
+    const w = (r.in_the_way || []).find((x) => x.rule === id);
+    li.append(el("p", "waived", fmt(L.waived_for, { says: w ? w.says : id })));
+  }
   if (a.problem) li.append(el("p", "", fmt(L.could_not, { note: a.problem })));
   if (!a.commands.length) li.append(el("p", "note", a.note || L.no_plan));
   if (a.commands.length) li.append(el("p", "small", fmt(L.dry_run_took, { s: a.dry_run_seconds.toFixed(2) })));
@@ -134,20 +139,116 @@ function renderAttempt(r, a, n) {
   return li;
 }
 
+function renderNeedsYou(r) {
+  // the run stopped with a person: what is in the way, and approve once or reject (or only reject)
+  const li = el("li", "att nofilm needs");
+  const head = el("div", "att-head");
+  head.append(el("span", "verdict needs_you", L.needs_you));
+  li.append(head);
+  const last = [...r.attempts].reverse().find((a) => !(a.waived || []).length);
+  if (!(r.in_the_way || []).length) {                     // the planner gave up, nothing was caught: no buttons
+    if (last && last.note) li.append(el("p", "note", last.note));
+    return li;
+  }
+  li.append(el("p", "", r.in_the_way_text));
+  for (const w of r.in_the_way) li.append(el("p", "says", w.says));
+  if (r.decided_text) { li.append(el("p", "decided", r.decided_text)); return li; }
+  if (r.viewing) return li;                               // a saved run from the log: look, do not decide
+  if (r.cannot_waive) li.append(el("p", "", L.cannot_waive));
+  const label = el("label", "name-label");
+  label.append(el("span", "", L.your_name));
+  const name = el("input");
+  name.type = "text"; name.autocomplete = "name";
+  label.append(name);
+  li.append(label);
+  const row = el("div", "draft-buttons");
+  if (r.approvable) {
+    const ok = el("button", "btn primary", L.approve_once);
+    ok.addEventListener("click", () => decide("approve_once", name.value, li));
+    row.append(ok);
+  }
+  const no = el("button", "btn secondary", L.reject);
+  no.addEventListener("click", () => decide("reject", name.value, li));
+  row.append(no);
+  li.append(row);
+  li.append(el("p", "card-error"));
+  return li;
+}
+
 function renderRun(r) {
   const list = $("attempts");
-  list.replaceChildren(...r.attempts.map((a, i) => renderAttempt(r, a, i + 1)));
-  const last = r.attempts[r.attempts.length - 1];
-  if (r.status === "needs_you" && last && last.commands.length) {      // four caught plans: a person decides
-    const li = el("li", "att nofilm");
-    const head = el("div", "att-head");
-    head.append(el("span", "verdict needs_you", L.needs_you));
-    li.append(head);
-    if (last.note) li.append(el("p", "note", last.note));
-    list.append(li);
-  }
+  const regular = r.attempts.filter((a) => !(a.waived || []).length);
+  const decided = r.attempts.filter((a) => (a.waived || []).length);
+  list.replaceChildren(...regular.map((a, i) => renderAttempt(r, a, i + 1)));
+  const last = regular[regular.length - 1];
+  if ((r.status === "needs_you" || r.decision && r.decision.choice) && (r.in_the_way.length || (last && last.commands.length)))
+    list.append(renderNeedsYou(r));
+  decided.forEach((a, i) => list.append(renderAttempt(r, a, regular.length + i + 1)));
   if (r.replay_of) list.append(el("li", "att nofilm small muted", L.replayed));
-  $("replay-pill").hidden = !r.replay_of;
+  $("replay-pill").hidden = !(r.replay_of || r.viewing);
+}
+
+async function decide(choice, name, card) {
+  if (busy) return;
+  const error = card.querySelector(".card-error");
+  if (!name.trim()) { error.textContent = L.decide_needs_name; return; }
+  busy = true;
+  $("send").disabled = true;
+  card.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+  try {
+    if (choice === "approve_once") {
+      $("planning").textContent = run.replay_of ? L.judging : L.deciding;
+      $("planning").hidden = false;
+    }
+    const out = await api("/api/decide", { run_id: run.id, choice, name });
+    run = out.run;
+    renderRun(run);
+    const a = run.attempts[run.attempts.length - 1];
+    if (choice === "approve_once" && a && (a.waived || []).length) enqueue(run, a);
+  } catch (err) {
+    error.textContent = err.message;
+    card.querySelectorAll("button").forEach((b) => { b.disabled = false; });
+  } finally {
+    $("planning").hidden = true;
+    busy = false;
+    $("send").disabled = false;
+  }
+}
+
+// ---------- the log ----------
+async function loadLog() {
+  try {
+    const log = await api("/api/log");
+    $("log-judged").textContent = log.numbers.judged;
+    $("log-caught").textContent = log.numbers.caught;
+    $("log-decided").textContent = log.numbers.decided;
+    const list = $("log-list");
+    list.replaceChildren(...log.runs.map((line) => {
+      const li = el("li", "log-line");
+      li.append(el("span", "log-time", line.time));
+      const task = el("span", "log-task", line.task);
+      if (line.replay) task.append(" ", el("span", "pill", L.replay));
+      li.append(task);
+      li.append(el("span", "log-outcome", line.outcome));
+      li.append(el("span", "log-rule", line.rule));
+      li.append(el("span", "log-dry", fmt(L.dry_run_total, { s: line.dry.toFixed(2) })));
+      li.addEventListener("click", () => openRun(line.id));
+      return li;
+    }));
+    $("log-empty").hidden = log.runs.length > 0;
+  } catch (err) { showError(err); }
+}
+
+async function openRun(id) {
+  if (busy) return;
+  try {
+    run = (await api("/api/run?id=" + encodeURIComponent(id))).run;
+    showView("live");
+    P.token++; stop(); clearTimeout(P.hold); P.hold = null; P.busy = false; P.queue = [];
+    renderRun(run);
+    const ordered = [...run.attempts.filter((a) => !(a.waived || []).length), ...run.attempts.filter((a) => (a.waived || []).length)];
+    ordered.forEach((a) => enqueue(run, a));
+  } catch (err) { showError(err); }
 }
 
 async function send() {

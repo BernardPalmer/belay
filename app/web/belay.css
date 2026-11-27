@@ -130,4 +130,24 @@ textarea:focus { outline: 2px solid var(--accent); outline-offset: 0; border-col
 .card-error { color: var(--red); }
 .kept-check { margin-top: 24px; font-size: 16px; }
 
+/* ---------- Needs you ---------- */
+.att.needs .says { margin-top: 12px; }
+.att.needs .decided { margin-top: 12px; color: var(--accent); font-family: var(--serif); font-style: italic; font-size: 20px; }
+.att .waived { color: var(--accent); }
+
+/* ---------- Log ---------- */
+.log-numbers { display: grid; grid-template-columns: repeat(3, minmax(0, 200px)); margin: 32px 0 8px; }
+.log-numbers > div { display: flex; flex-direction: column; padding-right: 24px; border-left: 1px solid var(--line); padding-left: 24px; }
+.log-numbers > div:first-child { border-left: 0; padding-left: 0; }
+.log-numbers .n { font: 600 40px/1 var(--serif); }
+.log-numbers .what { color: var(--muted); font-size: 13px; margin-top: 8px; }
+.log { list-style: none; margin: 32px 0 0; padding: 0; border-top: 1px solid var(--ink); }
+.log-line { display: grid; grid-template-columns: 150px minmax(0, 1.4fr) minmax(0, 1.3fr) minmax(0, 1.6fr) 110px; gap: 20px;
+            padding: 12px 0; border-bottom: 1px solid var(--line); cursor: pointer; align-items: baseline; }
+.log-line:hover .log-task { text-decoration: underline; text-underline-offset: 3px; }
+.log-time, .log-dry { color: var(--muted); font-size: 13px; }
+.log-dry { text-align: right; }
+.log-rule { font-family: var(--serif); }
+.log-task .pill { margin-left: 6px; }
+
 @media (max-width: 999px) { .live { grid-template-columns: 1fr; } .live-pic { position: static; } }

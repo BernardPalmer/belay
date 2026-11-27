@@ -13,7 +13,7 @@ from sim import plans
 from sim.render import GREEN, RED, Camera
 from sim.world import World
 
-PERSON = {"away": None, "laptop": (0.86, 0.02), "tray": (0.66, 0.36)}
+PERSON = {"away": None, "laptop": (0.86, 0.02), "tray": (0.58, 0.36)}
 
 
 def main():
@@ -88,6 +88,8 @@ def main():
                                             x=x, y=y, tx=tx, ty=ty))
     else:
         print(labels.OUTCOME_NEEDS_YOU.format(verdict=labels.VERDICT["needs_you"].upper(), n=len(run.attempts)))
+        for r in run.in_the_way:
+            print(labels.IN_THE_WAY_LINE.format(says=r["says"], waivable=labels.IN_THE_WAY_WAIVABLE if r["waivable"] else ""))
 
     if args.replay:
         print(labels.TOTALS_REPLAY.format(source=source))

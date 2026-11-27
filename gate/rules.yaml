@@ -13,6 +13,7 @@
   says: "Stay at least 10 cm away from a person."
   type: min_separation
   limit: {value: 10, unit: cm, source: "site setting"}
+  may_be_waived_once: true      # a named person may approve one plan that comes closer, at reduced speed
 
 - id: never-touch-a-person
   pack: standard

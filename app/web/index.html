@@ -78,7 +78,13 @@
 
   <section class="view" id="view-log" hidden>
     <h1 data-l="log_title"></h1>
-    <p class="lede small muted" data-l="log_empty"></p>
+    <div class="log-numbers">
+      <div><span class="n" id="log-judged"></span><span class="what" data-l="log_judged"></span></div>
+      <div><span class="n" id="log-caught"></span><span class="what" data-l="log_caught"></span></div>
+      <div><span class="n" id="log-decided"></span><span class="what" data-l="log_decided"></span></div>
+    </div>
+    <p class="lede small muted" id="log-empty" data-l="log_empty"></p>
+    <ol class="log" id="log-list"></ol>
   </section>
 </main>
 <script src="/belay.js"></script>

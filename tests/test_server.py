@@ -133,3 +133,30 @@ def test_a_kept_run_replays_without_the_planner(served, tmp_path):
     assert run["replay_of"] == "coffee"
     statuses = [as_json(call("/api/task/next", {"run_id": run["id"]}))["run"]["status"] for _ in range(2)]
     assert statuses == ["running", "allowed"]
+
+
+def test_needs_you_approve_once_then_the_log_and_the_saved_run(served):
+    from tests.test_decide import planner_of, slow_near_edge
+    cell, call, tmp = served
+    house_rule_on()
+    cell.propose = planner_of(slow_near_edge)
+    as_json(call("/api/scene", {"person": "tray"}))
+    run_id = as_json(call("/api/task/start", {"task": "Move the coffee to the tray."}))["run"]["id"]
+    for _ in range(4):
+        out = as_json(call("/api/task/next", {"run_id": run_id}))
+    run = out["run"]
+    assert run["status"] == "needs_you" and run["approvable"]
+    assert run["in_the_way_text"] == "No plan reaches the tray without coming within 10 cm of a person."
+
+    refused = call("/api/decide", {"run_id": run_id, "choice": "approve_once", "name": ""})
+    assert refused["status"] == 400 and b"name" in refused["body"]
+    run = as_json(call("/api/decide", {"run_id": run_id, "choice": "approve_once", "name": "Ada"}))["run"]
+    assert run["status"] == "allowed" and run["decided_text"].startswith("Approved once by Ada, ")
+    assert run["attempts"][-1]["frames"] > 0 and cell.world.data.time > 0
+
+    log = as_json(call("/api/log"))
+    assert log["runs"][0]["outcome"] == "Needs you: approved once by Ada"
+    assert log["numbers"] == {"judged": 5, "caught": 4, "decided": 1}
+    assert log["runs"][0]["rule"] == "Stay at least 10 cm away from a person."
+    opened = as_json(call(f"/api/run?id={run_id}"))["run"]
+    assert opened["viewing"] and opened["decision"]["name"] == "Ada"

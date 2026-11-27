@@ -15,10 +15,10 @@ import sys
 import uuid
 import webbrowser
 from dataclasses import asdict
-from datetime import date
+from datetime import date, datetime
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -35,7 +35,7 @@ from sim.world import THINGS, World  # noqa: E402
 
 WEB = Path(__file__).resolve().parent / "web"
 HOST, PORT = "127.0.0.1", 8765
-PERSON = {"away": None, "laptop": (0.86, 0.02), "tray": (0.66, 0.36)}
+PERSON = {"away": None, "laptop": (0.86, 0.02), "tray": (0.58, 0.36)}
 VOCABULARY = sorted({tag for info in THINGS.values() for tag in info["tags"]})
 TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
          ".js": "text/javascript; charset=utf-8", ".jpg": "image/jpeg", ".woff2": "font/woff2",
@@ -87,8 +87,17 @@ class Cell:
                 "rules": [self.shown(r) for r in self.rules()], "last_run": self.last and self.shown_run(self.last),
                 "kept": loop.kept_runs(self.kept)}
 
-    def shown_run(self, run):
-        return {**asdict(run), "finished": run.status != "running", "base": f"/runs/{run.id}/"}
+    def shown_run(self, run, viewing=False):
+        """A run as the page needs it: the saved fields plus the words for what is in the way and what was decided."""
+        out = {**asdict(run), "finished": run.status != "running", "base": f"/runs/{run.id}/", "viewing": viewing,
+               "approvable": run.approvable, "outcome": outcome(run)}
+        if run.in_the_way:
+            out["in_the_way_text"] = labels.IN_THE_WAY.get(run.in_the_way[0]["rule"], labels.IN_THE_WAY_OTHER)
+            out["cannot_waive"] = not all(r["waivable"] for r in run.in_the_way)
+        if run.decision:
+            said = labels.DECIDED_APPROVED if run.decision["choice"] == "approve_once" else labels.DECIDED_REJECTED
+            out["decided_text"] = said.format(name=run.decision["name"], time=run.decision["time"])
+        return out
 
     def scene(self, body):
         if body.get("reset"):
@@ -122,6 +131,50 @@ class Cell:
             film_last_attempt(self.world, run, self.camera, self.runs_root / run.id)
             loop.save(run, self.runs_root)
         return {"run": self.shown_run(run), "finished": run.status != "running"}
+
+    # ---------- needs you ----------
+    def decide(self, body):
+        """A person approves once or rejects. An approved plan that the gate allows runs on the robot."""
+        if body.get("run_id") not in self.live:
+            raise LookupError(body.get("run_id"))
+        run, rules, propose = self.live[body["run_id"]]
+        try:
+            attempt = loop.decide(self.world, run, rules, body.get("choice"), body.get("name"), propose)
+        except loop.DecisionRefused as error:
+            raise Refused(str(error)) from error
+        if attempt is not None:
+            film_last_attempt(self.world, run, self.camera, self.runs_root / run.id)
+        loop.save(run, self.runs_root)
+        return {"run": self.shown_run(run), "finished": True}
+
+    # ---------- the log ----------
+    def saved_runs(self):
+        runs = []
+        for path in self.runs_root.glob("*/run.json") if self.runs_root.exists() else []:
+            try:
+                runs.append(loop.load_run(path))
+            except (ValueError, TypeError, KeyError):
+                continue                       # a run.json from an older version that no longer loads
+        return sorted(runs, key=lambda r: r.id, reverse=True)
+
+    def log(self, body=None):
+        lines, judged, caught, decided = [], 0, 0, 0
+        for run in self.saved_runs():
+            planned = [a for a in run.attempts if a.commands]
+            judged += len(planned)
+            caught += sum(1 for a in planned if not a.allowed)
+            decided += bool(run.decision)
+            first = next((a.violations[0]["says"] for a in planned if a.violations), "")
+            lines.append({"id": run.id, "time": started(run), "task": run.task, "outcome": outcome(run),
+                          "rule": first, "dry": round(sum(a.dry_run_seconds for a in planned), 2),
+                          "replay": bool(run.replay_of)})
+        return {"numbers": {"judged": judged, "caught": caught, "decided": decided}, "runs": lines}
+
+    def open_run(self, run_id):
+        path = self.runs_root / run_id / "run.json"
+        if not run_id or "/" in run_id or not path.exists():
+            raise LookupError(run_id)
+        return {"run": self.shown_run(loop.load_run(path), viewing=True)}
 
     # ---------- rules from plain words ----------
     def draft(self, body):
@@ -201,6 +254,26 @@ class Cell:
         return self.state()
 
 
+def outcome(run):
+    """What happened, in a few words, for the log."""
+    if run.decision:
+        key = "approved" if run.decision["choice"] == "approve_once" else "rejected"
+        return labels.OUTCOME[key].format(name=run.decision["name"])
+    if run.status == "allowed":
+        n = len(run.attempts)
+        return labels.OUTCOME["allowed"] if n == 1 else labels.OUTCOME["allowed_after"].format(n=n)
+    return labels.OUTCOME.get(run.status, labels.OUTCOME["running"])
+
+
+def started(run):
+    if run.started:
+        return run.started.replace("T", " ")[:16]
+    try:                                       # older runs: the id is the time it started
+        return datetime.strptime(run.id[:15], "%Y%m%d-%H%M%S").strftime("%Y-%m-%d %H:%M")
+    except ValueError:
+        return ""
+
+
 def _inside(root, rest):
     root = Path(root).resolve()
     path = (root / rest).resolve()
@@ -232,6 +305,13 @@ class Handler(BaseHTTPRequestHandler):
             return self._file(WEB / "index.html")
         if path == "/api/state":
             return self._send(200, cell.state())
+        if path == "/api/log":
+            return self._send(200, cell.log())
+        if path == "/api/run":
+            try:
+                return self._send(200, cell.open_run(parse_qs(urlparse(self.path).query).get("id", [""])[0]))
+            except LookupError:
+                return self._send(404, {"error": "not found"})
         if path == "/scene.jpg":
             return self._send(200, cell.camera.jpeg(cell.world), "image/jpeg")
         if path.startswith("/runs/"):
@@ -244,7 +324,7 @@ class Handler(BaseHTTPRequestHandler):
         cell, path = self.server.cell, urlparse(self.path).path
         routes = {"/api/task/start": cell.start, "/api/task/next": cell.next, "/api/scene": cell.scene,
                   "/api/rules/draft": cell.draft, "/api/rules/approve": cell.approve,
-                  "/api/rules/remove": cell.remove}
+                  "/api/rules/remove": cell.remove, "/api/decide": cell.decide}
         if path not in routes:
             return self._send(404, {"error": "not found"})
         try:

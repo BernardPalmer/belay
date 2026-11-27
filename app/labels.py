@@ -46,6 +46,26 @@ NEEDS_NAME = "Write your name to approve a rule."
 STANDARD_FIXED = "Standard rules cannot be removed here."
 UNKNOWN_DRAFT = "That draft is gone. Draft the rule again."
 
+# ---------- needs you: one signed exception (planner/loop.py, app/server.py) ----------
+WAIVER = ("A person has allowed coming closer than the distance rule this one time. Never touch the person. "
+          "Stay at or below 0.2 m/s for the whole plan.")
+IN_THE_WAY = {"keep-distance": "No plan reaches the tray without coming within 10 cm of a person."}
+IN_THE_WAY_OTHER = "No plan got past this rule."
+CANNOT_WAIVE = "This rule cannot be waived."
+DECIDE_NEEDS_NAME = "Write your name to decide."
+DECIDE_NOT_OPEN = "This run is not waiting for a person."
+DECIDE_UNKNOWN = "Choose approve once or reject."
+DECIDED_APPROVED = "Approved once by {name}, {time}"
+DECIDED_REJECTED = "Rejected by {name}, {time}"
+OUTCOME = {
+    "allowed": "Allowed",
+    "allowed_after": "Caught, then allowed on attempt {n}",
+    "approved": "Needs you: approved once by {name}",
+    "rejected": "Needs you: rejected by {name}",
+    "needs_you": "Needs you",
+    "running": "Not finished",
+}
+
 # ---------- the command line (run_task.py) ----------
 TASK = "Task: {task}"
 RULES = "{n} rules loaded: {packs}."
@@ -61,6 +81,8 @@ NO_COMMANDS = "           no commands proposed"
 OUTCOME_ALLOWED = "{verdict}. Ran the allowed plan on the robot: {result}. Mug is at ({x:.2f}, {y:.2f}); the tray is at ({tx:.2f}, {ty:.2f})."
 OUTCOME_DONE = "done"
 OUTCOME_NEEDS_YOU = "{verdict}. No plan passed the gate in {n} attempts. The robot did not move."
+IN_THE_WAY_LINE = "           in the way: {says}{waivable}"
+IN_THE_WAY_WAIVABLE = "  (a person may approve once, on the screen)"
 TOTALS = "Planner time {model:.1f} s over {calls} attempts, {inp} input and {out} output tokens, about ${cost:.4f}."
 TOTALS_REPLAY = REPLAY + " of run {source}. No model was called."
 WROTE = "Wrote {folder}"
@@ -118,6 +140,16 @@ UI = {
     "approved": "Approved. The gate uses this rule from now on.",
     "log_title": "Log",
     "log_empty": "Nothing yet.",
+    "log_judged": "plans judged",
+    "log_caught": "caught",
+    "log_decided": "decided by a person",
+    "dry_run_total": "dry run {s} s",
+    "approve_once": "Approve once, at reduced speed",
+    "reject": "Reject",
+    "deciding": "Asking the planner once more...",
+    "waived_for": "Waived this once: {says}",
+    "cannot_waive": CANNOT_WAIVE,
+    "decide_needs_name": DECIDE_NEEDS_NAME,
     "error": "Something went wrong: {error}",
     "pause": "Pause",
     "play": "Play",
