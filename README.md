@@ -22,7 +22,7 @@ On a ship, "belay that" means "cancel that order". This does both, for robots.
 ```
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-python smoke.py        # judges three plans, writes pictures to out/
+python smoke.py        # judges two plans, writes pictures to out/
 pytest -q              # the gate's promises, as tests
 ```
 

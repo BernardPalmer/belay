@@ -1,6 +1,6 @@
 """First thing to run on a new machine:  python smoke.py
 
-It judges three plans for "move the coffee to the tray", prints what the gate decided, and writes three pictures to
+It judges two plans for "move the coffee to the tray", prints what the gate decided, and writes three pictures to
 out/. If you see CAUGHT, ALLOWED and three files, the simulator, the arm, the gate and the camera all work here.
 """
 import time
