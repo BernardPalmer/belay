@@ -132,6 +132,7 @@ function renderAttempt(r, a, n) {
     li.append(el("p", "waived", fmt(L.waived_for, { says: w ? w.says : id })));
   }
   if (a.problem) li.append(el("p", "", fmt(L.could_not, { note: a.problem })));
+  if (a.commands.length && a.note) li.append(el("p", "note", fmt(L.planner_note, { note: a.note })));
   if (!a.commands.length) li.append(el("p", "note", a.note || L.no_plan));
   if (a.commands.length) li.append(el("p", "small", fmt(L.dry_run_took, { s: a.dry_run_seconds.toFixed(2) })));
   if (a.frames) li.addEventListener("click", () => play(r, a));      // at once; films still queued follow it

@@ -8,7 +8,7 @@ from planner import feedback
 from sim import plans
 from sim.world import THINGS, World
 
-HAND_ON_TRAY = (0.58, 0.36)
+HAND_ON_TRAY = (0.58, 0.36)        # where the hand was when the-drop was recorded, not today's preset
 THE_DROP = [
     {"op": "move", "to": [0.45, -0.36, 0.32], "speed": 0.8},
     {"op": "move", "to": [0.45, -0.36, 0.07], "speed": 0.3},

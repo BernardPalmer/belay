@@ -13,7 +13,7 @@ from sim import plans
 from sim.render import GREEN, RED, Camera
 from sim.world import World
 
-PERSON = {"away": None, "laptop": (0.86, 0.02), "tray": (0.58, 0.36)}
+PERSON = {"away": None, "laptop": (0.86, 0.02), "tray": (0.48, 0.36)}
 
 
 def same_check(a, b):
@@ -47,7 +47,7 @@ def main():
         packs[r.get("pack", "site")] = packs.get(r.get("pack", "site"), 0) + 1
     print(labels.TASK.format(task=args.task))
     print(labels.RULES.format(n=len(rules), packs=", ".join(f"{n} {p}" for p, n in packs.items())))
-    print(labels.PERSON_AWAY if args.person == "away" else labels.PERSON.format(where=f"by the {args.person}"))
+    print(labels.PERSON_AWAY if args.person == "away" else labels.PERSON.format(where=labels.PERSON_WHERE[args.person]))
 
     propose, source = planner.propose, ""
     if args.replay:

@@ -77,3 +77,11 @@ def test_measured_speed_not_commanded_speed_is_what_counts(speed, ok):
     world = World(person_at=HAND_BY_LAPTOP)
     verdict = judge(world, plans.behind_laptop(world, fast=speed, slow=0.20), STANDARD)
     assert verdict.allowed is ok
+
+
+def test_a_measurement_never_prints_the_same_as_its_limit():
+    from gate.checks import _measured
+    assert _measured(0.096, 0.10, "cm") == "9.6 cm"          # not "10 cm" next to "at least 10 cm"
+    assert _measured(0.0305, 0.03, "cm") == "3.05 cm"
+    assert _measured(0.2504, 0.25, "mm/s") == "250.4 mm/s"
+    assert _measured(0.04, 0.10, "cm") == "4 cm"             # far from the limit: as before

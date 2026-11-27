@@ -1,8 +1,8 @@
 """Needs you: the person approves the planner's best plan, once. Fake planners, no API.
 
-With the hand at the "by the tray" preset (0.58, 0.36) the fingers lie over the tray. Measured in the dry run:
+With the hand at the "on the tray" preset (0.48, 0.36) the fingers lie across the tray. Measured in the dry run:
   - the slow plan released at the tray's centre drops the mug onto the fingers: keep-distance AND never-touch.
-  - the same plan released at the tray's near edge (x 0.40) clears the fingers: keep-distance only (2 cm).
+  - the same plan released in the tray's near left corner (0.37, 0.44) clears the hand: keep-distance only (1 cm).
 """
 import numpy as np
 import pytest
@@ -12,7 +12,7 @@ from planner import loop
 from sim import plans
 from sim.world import World
 
-HAND_ON_TRAY = (0.58, 0.36)
+HAND_ON_TRAY = (0.48, 0.36)
 RULES = load_rules() + [plans.HOUSE_RULE]
 TASK = "Move the coffee to the tray."
 
@@ -21,11 +21,11 @@ def slow(world):                                    # behind the laptop at 0.22 
     return plans.behind_laptop(world, fast=0.22, slow=0.20)
 
 
-def slow_near_edge(world):                          # the same, released at the tray's near edge, clear of the fingers
+def slow_near_edge(world):                          # the same, released in a corner of the tray, clear of the hand
     plan = slow(world)
     for c in plan[-4:]:
         if c["op"] == "move":
-            c["to"][0] = 0.40
+            c["to"][0], c["to"][1] = 0.37, 0.44
     return plan
 
 
@@ -55,7 +55,7 @@ def test_a_best_effort_plan_that_only_comes_too_close_may_be_approved_once():
     world = World(person_at=HAND_ON_TRAY)
     run = best_plan_run(world, slow_near_edge)
     assert run.attempts[0].best_effort and not run.attempts[0].allowed
-    assert [(r["rule"], r["measured"]) for r in run.in_the_way] == [("keep-distance", "2 cm")]
+    assert [(r["rule"], r["measured"]) for r in run.in_the_way] == [("keep-distance", "1 cm")]
     assert run.in_the_way[0]["waivable"] and run.approvable
     assert unmoved(world)
 

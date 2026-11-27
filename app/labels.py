@@ -44,7 +44,7 @@ SPEED_KIND = "a speed"
 DISTANCE_KIND = "a distance"
 SOURCE_SITE = "site setting, {name}, {date}"
 KEPT_CAUGHT = "This rule would have caught the kept run {name}."
-KEPT_UNCHANGED = "This rule changes nothing for the kept run {name}."
+KEPT_UNCHANGED = "This rule changes nothing for the kept runs."
 NEEDS_NAME = "Write your name to approve a rule."
 STANDARD_FIXED = "Standard rules cannot be removed here."
 UNKNOWN_DRAFT = "That draft is gone. Draft the rule again."
@@ -72,6 +72,7 @@ TASK = "Task: {task}"
 RULES = "{n} rules loaded: {packs}."
 PERSON = "Person's hand: {where}."
 PERSON_AWAY = "No person in the cell."
+PERSON_WHERE = {"laptop": "by the laptop", "tray": "on the tray"}
 ATTEMPT = "Attempt {n}  {verdict:8s} dry run {dry:.2f} s   planner {model:.1f} s   tokens {inp} in / {out} out"
 ATTEMPT_REPLAY = "Attempt {n}  {verdict:8s} dry run {dry:.2f} s   (" + REPLAY + ": saved commands, no model call)"
 PLANNER_NOTE = "           planner says: {note}"
@@ -105,7 +106,7 @@ UI = {
     "person": "Person",
     "person_away": "away",
     "person_laptop": "by the laptop",
-    "person_tray": "by the tray",
+    "person_tray": "on the tray",
     "reset": "Reset the table",
     "attempt": "Attempt {n}",
     "allowed": VERDICT["allowed"],
@@ -114,6 +115,7 @@ UI = {
     "dry_run_showed": "Dry run showed: {measured}",
     "allowed_limit": "Allowed: {limit}",
     "dry_run_took": "Dry run took {s} s",
+    "planner_note": "Planner: {note}",
     "could_not": "Could not be carried out: {note}",
     "planning": "Planning...",
     "judging": "Judging the next saved plan...",

@@ -70,7 +70,7 @@ def test_numbers_get_their_source_and_the_kept_run_check_speaks(cell, tmp_path):
     cell.drafter = drafter({sentence: {"rule": {"type": "min_separation", "limit": {"value": 30, "unit": "cm"}}}})
     d = cell.draft({"sentence": sentence})
     out = cell.approve({"draft_id": d["draft_id"], "name": "Ada"})
-    assert out["kept_check"] == "This rule changes nothing for the kept run coffee."      # nobody near the table
+    assert out["kept_check"] == "This rule changes nothing for the kept runs."      # nobody near the table
     rule = yaml.safe_load((tmp_path / "house_rules.yaml").read_text())[-1]
     assert rule["limit"]["value"] == 30 and rule["limit"]["source"] == f"site setting, Ada, {rule['set_at']}"
 

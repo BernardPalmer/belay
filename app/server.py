@@ -35,7 +35,7 @@ from sim.world import THINGS, World  # noqa: E402
 
 WEB = Path(__file__).resolve().parent / "web"
 HOST, PORT = "127.0.0.1", 8765
-PERSON = {"away": None, "laptop": (0.86, 0.02), "tray": (0.58, 0.36)}
+PERSON = {"away": None, "laptop": (0.86, 0.02), "tray": (0.48, 0.36)}
 VOCABULARY = sorted({tag for info in THINGS.values() for tag in info["tags"]})
 TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
          ".js": "text/javascript; charset=utf-8", ".jpg": "image/jpeg", ".woff2": "font/woff2",
@@ -230,21 +230,20 @@ class Cell:
         return {**self.state(), "approved": saved["id"], "kept_check": self.kept_check(before, saved)}
 
     def kept_check(self, before, rule):
-        """Judge the newest kept run's first plan with and without the new rule, on a fresh table, person away."""
-        kept = [self.kept / k for k in loop.kept_runs(self.kept)]
-        if not kept:
-            return ""
-        newest = max(kept, key=lambda p: (p / "run.json").stat().st_mtime)
-        saved = loop.load_run(newest / "run.json")
-        if not saved.attempts or not saved.attempts[0].commands:
-            return ""
-        world = World()
-        commands = saved.attempts[0].commands
-        caught_before = {v.rule for v in gate.judge(world, commands, before).violations}
-        caught_after = {v.rule for v in gate.judge(world, commands, before + [rule]).violations}
-        if rule["id"] in caught_after - caught_before:
-            return labels.KEPT_CAUGHT.format(name=newest.name)
-        return labels.KEPT_UNCHANGED.format(name=newest.name)
+        """For every kept run: judge the commands of its allowed attempt in that run's own scene (its person
+        preset, a fresh World), with and without the new rule. Name every kept run the new rule would catch."""
+        caught = []
+        for name in loop.kept_runs(self.kept):
+            saved = loop.load_run(self.kept / name / "run.json")
+            allowed = next((a for a in reversed(saved.attempts) if a.allowed and a.commands), None)
+            if allowed is None:
+                continue
+            place = PERSON.get(saved.person or "away")
+            without = {v.rule for v in gate.judge(World(person_at=place), allowed.commands, before).violations}
+            with_it = {v.rule for v in gate.judge(World(person_at=place), allowed.commands, before + [rule]).violations}
+            if rule["id"] in with_it - without:
+                caught.append(labels.KEPT_CAUGHT.format(name=name))
+        return " ".join(caught) or labels.KEPT_UNCHANGED
 
     def remove(self, body):
         house = self.house_rules()

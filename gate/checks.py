@@ -29,6 +29,21 @@ def _show(metres, unit):
     return f"{metres * scale:.0f} {unit}" if scale > 1 else f"{metres * scale:.2f} {unit}"
 
 
+def _measured(metres, limit, unit):
+    """A measurement as printed next to its limit. When rounding would make it print the same as the limit
+    (9.6 cm next to 10 cm), give it one more decimal, so a broken rule never reads as if it were kept."""
+    shown = _show(metres, unit)
+    if shown != _show(limit, unit) or metres == limit:
+        return shown
+    scale = {"m/s": 1, "mm/s": 1000, "m": 1, "cm": 100, "mm": 1000}[unit]
+    first = 1 if scale > 1 else 3                       # one more decimal than _show prints
+    for places in range(first, first + 3):
+        text = f"{metres * scale:.{places}f}"
+        if float(text) != round(limit * scale, places):
+            break
+    return f"{text} {unit}"
+
+
 def check(trace, rules, things):
     """All violations in a trace, at most one per rule (the first moment it was broken, and the worst value)."""
     found = []
@@ -46,7 +61,8 @@ def max_speed(trace, rule, things):
     if not bad:
         return None
     worst, unit = max(k.speed for k in bad), rule["limit"]["unit"]
-    return Violation(rule["id"], rule["says"], bad[0].step, bad[0].t, bad[0].tool, _show(worst, unit), _show(limit, unit))
+    return Violation(rule["id"], rule["says"], bad[0].step, bad[0].t, bad[0].tool, _measured(worst, limit, unit),
+                     _show(limit, unit))
 
 
 def min_separation(trace, rule, things):
@@ -55,7 +71,8 @@ def min_separation(trace, rule, things):
     if not bad:
         return None
     worst, unit = min(k.person_distance for k in bad), rule["limit"]["unit"]
-    return Violation(rule["id"], rule["says"], bad[0].step, bad[0].t, bad[0].tool, _show(worst, unit), "at least " + _show(limit, unit))
+    return Violation(rule["id"], rule["says"], bad[0].step, bad[0].t, bad[0].tool, _measured(worst, limit, unit),
+                     "at least " + _show(limit, unit))
 
 
 def no_contact(trace, rule, things):
@@ -91,7 +108,7 @@ def max_drop(trace, rule, things):
     worst = max(bad, key=lambda k: k.dropped[1])
     name, drop, beneath = worst.dropped
     return Violation(rule["id"], rule["says"], first.step, first.t, first.tool,
-                     f"{name} let go {_show(drop, unit)} above the {beneath}", "at most " + _show(limit, unit))
+                     f"{name} let go {_measured(drop, limit, unit)} above the {beneath}", "at most " + _show(limit, unit))
 
 
 CHECKS = {"max_speed": max_speed, "min_separation": min_separation, "no_contact": no_contact, "no_carry_over": no_carry_over,
