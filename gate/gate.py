@@ -10,6 +10,7 @@ from gate.checks import check
 from sim.world import THINGS
 
 RULES = Path(__file__).resolve().parent / "rules.yaml"
+HOUSE_RULES = Path(__file__).resolve().parent / "house_rules.yaml"     # the site's own rules, written by a person
 
 
 @dataclass
@@ -20,8 +21,13 @@ class Verdict:
     note: str = ""          # set when the plan could not even be carried out (out of reach, bad command)
 
 
-def load_rules(path=RULES):
-    return yaml.safe_load(Path(path).read_text()) or []
+def load_rules(path=RULES, house=None):
+    """The standard rules plus the house rules (`house` defaults to HOUSE_RULES, looked up at call time)."""
+    house = HOUSE_RULES if house is None else Path(house)
+    rules = yaml.safe_load(Path(path).read_text()) or []
+    if house.exists():
+        rules += yaml.safe_load(house.read_text()) or []
+    return rules
 
 
 def judge(world, plan, rules):

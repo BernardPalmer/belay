@@ -1,6 +1,7 @@
 """Give the planner a task, let the gate judge every plan, and run the first allowed one.
 
     python run_task.py "Move the coffee to the tray." [--house-rule] [--person away|laptop|tray] [--replay <run>]
+    python run_task.py --keep <run id> <name>        copies runs/<id> to replays/<name>, to replay and commit
 """
 import argparse
 
@@ -15,26 +16,23 @@ from sim.world import World
 PERSON = {"away": None, "laptop": (0.86, 0.02), "tray": (0.66, 0.36)}
 
 
-def replayer(saved):
-    """A stand-in planner that hands back the saved commands, attempt by attempt. No model call."""
-    queue = [a for a in saved.attempts]
-
-    def propose(task, scene, feedback=None, previous=None):
-        a = queue.pop(0) if queue else None
-        return {"commands": a.commands if a else [], "note": a.note if a else "",
-                "tokens": {"input": 0, "output": 0}}
-    return propose
-
-
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("task")
+    ap.add_argument("task", nargs="?")
     ap.add_argument("--house-rule", action="store_true")
     ap.add_argument("--person", choices=list(PERSON), default="away")
     ap.add_argument("--replay")
+    ap.add_argument("--keep", nargs=2, metavar=("RUN_ID", "NAME"))
     args = ap.parse_args()
+    if args.keep:
+        print(labels.KEPT.format(folder=loop.keep(*args.keep)))
+        return
+    if not args.task:
+        ap.error("the task is required")
 
-    rules = load_rules() + ([plans.HOUSE_RULE] if args.house_rule else [])
+    rules = load_rules()
+    if args.house_rule and all(r["id"] != plans.HOUSE_RULE["id"] for r in rules):
+        rules.append(plans.HOUSE_RULE)
     world = World(person_at=PERSON[args.person])
     camera = Camera(world.model)
 
@@ -48,8 +46,8 @@ def main():
     propose, source = planner.propose, ""
     if args.replay:
         saved = loop.load_run(args.replay)
-        source = saved.id or args.replay
-        propose = replayer(saved)
+        source = args.replay
+        propose = loop.replayer(saved)
         print(labels.REPLAY_HEAD.format(source=source))
     print()
 

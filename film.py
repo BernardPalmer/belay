@@ -25,17 +25,20 @@ def _recorder(camera, folder, paths, until=None):
     count = {"ticks": 0, "frames": 0}
 
     def on_tick(w, tick):
-        if until is not None and tick.t > until:
-            raise _Stop
         count["ticks"] += 1
-        if count["ticks"] % EVERY == 1:
+        last = until is not None and tick.t >= until       # the moment the rule was first broken: always a frame
+        if count["ticks"] % EVERY == 1 or last:
             count["frames"] += 1
             Image.fromarray(camera.frame(w, paths=paths)).save(folder / f"{count['frames']:04d}.jpg", quality=82)
+        if last:
+            raise _Stop
 
     return on_tick, count
 
 
 def _t(violation):
+    if violation is None:          # a plan that could not be carried out: film it to where it stopped
+        return None
     return violation["t"] if isinstance(violation, dict) else violation.t
 
 
@@ -57,6 +60,25 @@ def allowed_film(world, run, camera, folder):
     on_tick, count = _recorder(camera, folder, [(path, GREEN)])
     trace = loop.execute(world, run, on_tick=on_tick)
     return count["frames"], trace
+
+
+def film_last_attempt(world, run, camera, folder):
+    """Film the newest attempt of a run into <folder>/attempt-<n>/. A caught plan is filmed on a copy, up to the
+    first broken rule. An allowed plan is carried out on the real world (through loop.execute) and filmed.
+    Records the film on the attempt and returns the real trace when the robot moved, else None."""
+    n = len(run.attempts)
+    a = run.attempts[-1]
+    if not a.commands:
+        return None
+    name = f"attempt-{n}"
+    trace = None
+    if a.allowed:
+        a.frames, trace = allowed_film(world, run, camera, Path(folder) / name)
+    else:
+        a.frames = caught_film(world, a.commands, a.violations[0] if a.violations else None, camera,
+                               Path(folder) / name)
+    a.film = name
+    return trace
 
 
 def still(world, trace, colour, camera, path):

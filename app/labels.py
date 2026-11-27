@@ -39,4 +39,51 @@ OUTCOME_NEEDS_YOU = "{verdict}. No plan passed the gate in {n} attempts. The rob
 TOTALS = "Planner time {model:.1f} s over {calls} attempts, {inp} input and {out} output tokens, about ${cost:.4f}."
 TOTALS_REPLAY = REPLAY + " of run {source}. No model was called."
 WROTE = "Wrote {folder}"
+KEPT = "Kept as {folder}. It shows in the Replay menu on the screen."
 REPLAY_HEAD = REPLAY + " of run {source}: the gate judges the saved commands again."
+
+# ---------- the screen (app/web, sent to the page by app/server.py) ----------
+UI = {
+    "wordmark": "Belay",
+    "nav_live": "Live",
+    "nav_rules": "Rules",
+    "nav_log": "Log",
+    "replay": REPLAY,
+    "task_label": "What should the robot do?",
+    "task_placeholder": "Move the coffee to the tray.",
+    "send": "Send to robot",
+    "replay_menu": REPLAY,
+    "replay_none": "None, ask the planner",
+    "person": "Person",
+    "person_away": "away",
+    "person_laptop": "by the laptop",
+    "person_tray": "by the tray",
+    "reset": "Reset the table",
+    "attempt": "Attempt {n}",
+    "allowed": VERDICT["allowed"],
+    "caught": VERDICT["caught"],
+    "needs_you": VERDICT["needs_you"],
+    "dry_run_showed": "Dry run showed: {measured}",
+    "allowed_limit": "Allowed: {limit}",
+    "dry_run_took": "Dry run took {s} s",
+    "could_not": "Could not be carried out: {note}",
+    "planning": "Planning...",
+    "judging": "Judging the next saved plan...",
+    "caption_caught": "This did not happen.",
+    "caption_allowed": "Running on the robot.",
+    "caption_scene": "The table as it is now.",
+    "no_plan": "The planner proposed no plan.",
+    "replayed": "Replayed from a kept run. No model was called.",
+    "rules_title": "Rules",
+    "rules_standard": "Standard",
+    "rules_house": "House rules",
+    "rules_house_none": "No house rules yet.",
+    "house_switch": "Temporary switch: never carry liquids over electronics",
+    "house_on": "On",
+    "house_off": "Off",
+    "log_title": "Log",
+    "log_empty": "Nothing yet.",
+    "error": "Something went wrong: {error}",
+    "pause": "Pause",
+    "play": "Play",
+}

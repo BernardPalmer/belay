@@ -24,6 +24,8 @@ class Camera:
         self.model = model
         self.renderer = mujoco.Renderer(model, height=height, width=width)
         self.cam = mujoco.MjvCamera()
+        self.option = mujoco.MjvOption()
+        self.option.geomgroup[3] = 0        # group 3 is the floor plane: physics only, so the background stays even
         self.set_view("operator")
 
     def set_view(self, name):
@@ -34,7 +36,7 @@ class Camera:
 
     def frame(self, world, paths=(), marks=()):
         """One RGB frame. `paths` is a list of (points, colour); `marks` a list of (point, colour, radius)."""
-        self.renderer.update_scene(world.data, camera=self.cam)
+        self.renderer.update_scene(world.data, camera=self.cam, scene_option=self.option)
         scene = self.renderer.scene
         for points, colour in paths:
             pts = np.asarray(points, dtype=float)

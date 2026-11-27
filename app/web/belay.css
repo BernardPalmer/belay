@@ -1,0 +1,120 @@
+/* Belay. The variables, type scale, top bar and buttons are taken from Enact (enact.css). Fonts are local, all OFL.
+   Each colour has one meaning: black is the text, red is caught, green is allowed, blue is the person.
+   Two families on screen: Source Serif 4 for titles and rule sentences, IBM Plex Sans for everything else.
+   Sizes 13, 16, 20, 26, 40 px. Weights 400 and 600. No monospace, no all-caps, no cards with shadows. */
+@font-face { font-family: "Source Serif 4"; font-weight: 400; font-display: swap; src: url(fonts/source-serif-4-400.woff2) format("woff2"); }
+@font-face { font-family: "Source Serif 4"; font-weight: 400; font-style: italic; font-display: swap; src: url(fonts/source-serif-4-400-italic.woff2) format("woff2"); }
+@font-face { font-family: "Source Serif 4"; font-weight: 600; font-display: swap; src: url(fonts/source-serif-4-600.woff2) format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 400; font-display: swap; src: url(fonts/ibm-plex-sans-400.woff2) format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 600; font-display: swap; src: url(fonts/ibm-plex-sans-600.woff2) format("woff2"); }
+
+:root {
+  --paper: #FFFFFF; --card: #FFFFFF; --line: #DCDCD8; --ink: #000000; --muted: #5C6066;
+  --accent: #1B3A8C; --accent-soft: #F3F3F1; --red: #B3261E;
+  --green: #1A7F4B; --green-soft: #E6F3EC; --amber: #B26A00; --amber-soft: #FBF0DF;
+  --serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;   /* no monospace on screen */
+  --radius: 4px; --gap: 48px;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.5 var(--sans);
+       font-variant-numeric: tabular-nums lining-nums; }
+a { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.muted { color: var(--muted); }
+.serif { font-family: var(--serif); }
+.container { max-width: 1440px; margin: 0 auto; padding: 0 32px; }
+b, strong { font-weight: 600; }
+[hidden] { display: none !important; }
+
+/* ---------- top bar ---------- */
+.top { background: var(--paper); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 20; }
+.top-inner { display: flex; align-items: center; justify-content: space-between; height: 68px; }
+.top-left { display: flex; align-items: center; gap: 16px; }
+.brand { color: var(--ink); text-decoration: none; font: 600 26px/1 var(--serif); }
+.brand:hover { text-decoration: none; }
+.nav { display: flex; gap: 32px; align-items: center; }
+.nav a { color: var(--muted); text-decoration: none; padding: 6px 0; border-bottom: 2px solid transparent; }
+.nav a:hover { color: var(--ink); }
+.nav a.active { color: var(--ink); border-bottom-color: var(--ink); }
+/* The honesty label: "Replay". Plain, sentence case. */
+.pill { display: inline-block; font: 400 13px/1 var(--sans); color: var(--muted); border: 1px solid var(--muted); border-radius: 2px;
+        padding: 4px 7px; white-space: nowrap; }
+
+/* ---------- type scale ---------- */
+main.container { padding-top: 40px; padding-bottom: 96px; }
+h1 { font: 600 40px/1.15 var(--serif); letter-spacing: -.01em; margin: 0; }
+h2 { font: 600 26px/1.25 var(--serif); margin: 0 0 16px 0; }
+h3 { font: 600 20px/1.3 var(--serif); margin: 0; }
+.lede { font: 400 26px/1.35 var(--serif); margin: 8px 0 0; max-width: 1000px; }
+.lede.small { font-size: 20px; line-height: 1.5; }
+
+/* ---------- buttons ---------- */
+.btn { font: 600 16px/1.2 var(--sans); border-radius: var(--radius); padding: 12px 20px; border: 1px solid transparent; cursor: pointer;
+       display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none !important; background: none; color: var(--ink); }
+.btn.primary { background: var(--accent); color: #fff; }
+.btn.primary:hover { background: #142C6B; }
+.btn.secondary { background: var(--card); color: var(--ink); border-color: var(--line); font-weight: 400; }
+.btn.secondary:hover { border-color: var(--ink); }
+.btn.text { padding: 8px 0; font-weight: 400; text-decoration: underline !important; text-underline-offset: 3px; }
+.btn[disabled] { opacity: .5; cursor: default; }
+.btn.chip { padding: 6px 12px; font-weight: 400; border-color: var(--line); }
+.btn.chip:hover { border-color: var(--accent); }
+.btn.chip.on { border-color: var(--accent); color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+
+/* ---------- Live ---------- */
+.live { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--gap); align-items: start; }
+.live-pic { position: sticky; top: 100px; }
+.pic { aspect-ratio: 16 / 9; background: var(--accent-soft); overflow: hidden; }
+.pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.under { border-top: 4px solid transparent; padding-top: 8px; }
+.under.caught { border-top-color: var(--red); }
+.under.allowed { border-top-color: var(--green); }
+.under-row { display: flex; align-items: center; gap: 16px; }
+.under-row input[type=range] { flex: 1; accent-color: var(--ink); }
+.caption { margin: 4px 0 0; font-size: 20px; line-height: 1.4; }
+.under.caught .caption { color: var(--red); }
+.under.allowed .caption { color: var(--green); }
+
+.field-label { display: block; font: 600 20px/1.3 var(--serif); margin-bottom: 8px; }
+textarea { width: 100%; font: 400 20px/1.4 var(--serif); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius);
+           padding: 10px 12px; resize: vertical; }
+textarea:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
+.send-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 12px; }
+.replay-menu { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.replay-menu select { font: 400 13px var(--sans); color: var(--ink); border: 1px solid var(--line); border-radius: 2px; padding: 4px 6px; background: var(--paper); }
+.scene-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+.scene-row #reset { margin-left: auto; }
+
+.attempts { list-style: none; margin: 0; padding: 0; }
+.att { padding: 20px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.att:hover .att-n { text-decoration: underline; text-underline-offset: 3px; }
+.att.nofilm { cursor: default; }
+.att.nofilm:hover .att-n { text-decoration: none; }
+.att-head { display: flex; align-items: baseline; gap: 12px; }
+.att-n { font: 600 16px/1.3 var(--sans); }
+.verdict { font: 600 20px/1.3 var(--sans); }
+.verdict.caught { color: var(--red); }
+.verdict.allowed { color: var(--green); }
+.verdict.needs_you { color: var(--accent); }
+.att .says { font: 400 20px/1.4 var(--serif); margin: 10px 0 4px; }
+.att p { margin: 2px 0; }
+.att .small { font-size: 13px; color: var(--muted); margin-top: 8px; }
+.att .note { color: var(--muted); }
+.planning { color: var(--muted); margin: 16px 0 0; }
+.error { color: var(--red); margin: 16px 0 0; }
+
+/* ---------- Rules ---------- */
+.group { margin-top: var(--gap); padding-bottom: 12px; border-bottom: 1px solid var(--ink); }
+.rules { list-style: none; margin: 0; padding: 0; max-width: 900px; }
+.rules > li { padding: 16px 0; border-bottom: 1px solid var(--line); }
+.rules .says { font: 400 20px/1.4 var(--serif); margin: 0; }
+.rules .nums { list-style: none; margin: 6px 0 0; padding: 0; font-size: 13px; color: var(--muted); }
+.rules .none { color: var(--muted); }
+.switch-row { display: flex; align-items: center; gap: 16px; margin-top: 24px; font-size: 13px; color: var(--muted); }
+.switch-row .btn { padding: 6px 14px; font-size: 13px; }
+
+@media (max-width: 999px) { .live { grid-template-columns: 1fr; } .live-pic { position: static; } }

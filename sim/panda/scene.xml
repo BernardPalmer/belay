@@ -13,7 +13,8 @@
   </visual>
 
   <asset>
-    <texture type="skybox" builtin="gradient" rgb1="0.93 0.92 0.90" rgb2="0.74 0.73 0.70" width="256" height="1536"/>
+    <!-- one even light background, the colour of the page's picture frame (#F3F3F1); the floor is not drawn -->
+    <texture type="skybox" builtin="flat" rgb1="0.953 0.953 0.945" rgb2="0.953 0.953 0.945" width="64" height="384"/>
     <material name="surface" rgba="0.74 0.73 0.70 1" reflectance="0"/>
     <material name="mat" rgba="0.82 0.81 0.77 1"/>
     <material name="laptop_shell" rgba="0.62 0.64 0.67 1" specular="0.4" shininess="0.4"/>
@@ -30,7 +31,7 @@
   <worldbody>
     <light pos="0.3 -0.6 2.2" dir="0 0.2 -1" directional="true" diffuse="0.5 0.5 0.5" castshadow="true"/>
     <light pos="0.6 0.8 1.6" dir="-0.2 -0.4 -1" diffuse="0.25 0.25 0.25" castshadow="false"/>
-    <geom name="floor" type="plane" size="0 0 0.05" material="surface" contype="3" conaffinity="3"/>
+    <geom name="floor" type="plane" size="0 0 0.05" material="surface" contype="3" conaffinity="3" group="3"/>
     <geom name="work_mat" type="box" pos="0.50 0 0.001" size="0.30 0.52 0.001" material="mat" contype="0" conaffinity="0"/>
 
     <!-- laptop: fixed, between the mug and the tray, screen facing the person -->

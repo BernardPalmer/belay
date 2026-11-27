@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Belay</title>
+<link rel="stylesheet" href="/belay.css">
+</head>
+<body>
+<header class="top">
+  <div class="container top-inner">
+    <div class="top-left">
+      <a class="brand" href="#live" data-l="wordmark"></a>
+      <span class="pill" id="replay-pill" hidden data-l="replay"></span>
+    </div>
+    <nav class="nav">
+      <a href="#live" data-view="live" data-l="nav_live"></a>
+      <a href="#rules" data-view="rules" data-l="nav_rules"></a>
+      <a href="#log" data-view="log" data-l="nav_log"></a>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+  <section class="view" id="view-live">
+    <div class="live">
+      <div class="live-pic">
+        <div class="pic"><img id="pic" alt=""></div>
+        <div class="under" id="under">
+          <div class="under-row">
+            <button class="btn text" id="playpause" hidden></button>
+            <input type="range" id="scrub" min="0" max="0" value="0" hidden>
+          </div>
+          <p class="caption" id="caption"></p>
+        </div>
+      </div>
+      <div class="live-side">
+        <label class="field-label" for="task" data-l="task_label"></label>
+        <textarea id="task" rows="2" data-lp="task_placeholder"></textarea>
+        <div class="send-row">
+          <button class="btn primary" id="send" data-l="send"></button>
+          <label class="replay-menu" id="replay-menu" hidden>
+            <span data-l="replay_menu"></span>
+            <select id="replay"></select>
+          </label>
+        </div>
+        <div class="scene-row">
+          <span class="muted" data-l="person"></span>
+          <button class="btn chip" data-person="away" data-l="person_away"></button>
+          <button class="btn chip" data-person="laptop" data-l="person_laptop"></button>
+          <button class="btn chip" data-person="tray" data-l="person_tray"></button>
+          <button class="btn text" id="reset" data-l="reset"></button>
+        </div>
+        <ol class="attempts" id="attempts"></ol>
+        <p class="planning" id="planning" hidden data-l="planning"></p>
+        <p class="error" id="error" hidden></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="view-rules" hidden>
+    <h1 data-l="rules_title"></h1>
+    <h2 class="group" data-l="rules_standard"></h2>
+    <ul class="rules" id="rules-standard"></ul>
+    <h2 class="group" data-l="rules_house"></h2>
+    <ul class="rules" id="rules-house"></ul>
+    <div class="switch-row">
+      <span data-l="house_switch"></span>
+      <button class="btn secondary" id="house"></button>
+    </div>
+  </section>
+
+  <section class="view" id="view-log" hidden>
+    <h1 data-l="log_title"></h1>
+    <p class="lede small muted" data-l="log_empty"></p>
+  </section>
+</main>
+<script src="/belay.js"></script>
+</body>
+</html>
