@@ -1,8 +1,9 @@
 """Needs you: the person approves the planner's best plan, once. Fake planners, no API.
 
-With the hand at the "on the tray" preset (0.48, 0.36) the fingers lie across the tray. Measured in the dry run:
+With the hand at the "on the tray" preset (0.56, 0.36) the fingers lie across the tray. Measured in the dry run:
   - the slow plan released at the tray's centre drops the mug onto the fingers: keep-distance AND never-touch.
-  - the same plan released in the tray's near left corner (0.37, 0.44) clears the hand: keep-distance only (1 cm).
+  - the same plan released at (0.39, 0.42), 4.6 cm inside the tray's edges, clears the hand: keep-distance only
+    (3 cm), and after a second of physics the mug stands upright inside the tray.
 """
 import numpy as np
 import pytest
@@ -10,9 +11,9 @@ import pytest
 from gate.gate import load_rules
 from planner import loop
 from sim import plans
-from sim.world import World
+from sim.world import Trace, World
 
-HAND_ON_TRAY = (0.48, 0.36)
+HAND_ON_TRAY = (0.56, 0.36)
 RULES = load_rules() + [plans.HOUSE_RULE]
 TASK = "Move the coffee to the tray."
 
@@ -25,7 +26,7 @@ def slow_near_edge(world):                          # the same, released in a co
     plan = slow(world)
     for c in plan[-4:]:
         if c["op"] == "move":
-            c["to"][0], c["to"][1] = 0.37, 0.44
+            c["to"][0], c["to"][1] = 0.39, 0.42
     return plan
 
 
@@ -55,7 +56,7 @@ def test_a_best_effort_plan_that_only_comes_too_close_may_be_approved_once():
     world = World(person_at=HAND_ON_TRAY)
     run = best_plan_run(world, slow_near_edge)
     assert run.attempts[0].best_effort and not run.attempts[0].allowed
-    assert [(r["rule"], r["measured"]) for r in run.in_the_way] == [("keep-distance", "1 cm")]
+    assert [(r["rule"], r["measured"]) for r in run.in_the_way] == [("keep-distance", "3 cm")]
     assert run.in_the_way[0]["waivable"] and run.approvable
     assert unmoved(world)
 
@@ -74,9 +75,11 @@ def test_approve_once_runs_that_same_plan_without_asking_the_planner(tmp_path):
     assert run.decision["time"] and run.decision["waived"] == ["keep-distance"]
 
     trace = loop.execute(world, run)
+    world._wait(1.0, len(run.attempts[-1].commands), Trace(), None)        # one second of physics, nothing commanded
     low, high = world.box("tray")
     x, y, _ = world.position("mug")
     assert trace.completed and low[0] < x < high[0] and low[1] < y < high[1]
+    assert world.data.xmat[world.model.body("mug").id][8] > 0.97         # the mug stands upright
 
     loop.save(run, tmp_path)
     back = loop.load_run(run.id, root=tmp_path)
@@ -155,10 +158,10 @@ def test_a_replayed_run_stops_at_the_saved_best_plan_and_approves_it_again():
 
 
 def test_a_run_stores_where_the_hand_was_and_older_runs_fall_back_to_the_preset():
-    presets = {"away": None, "tray": (0.48, 0.36)}
+    presets = {"away": None, "tray": (0.56, 0.36)}
     run = loop.Run(task=TASK, scene={}, person="tray", hand=[0.58, 0.36])
     assert loop.hand_of(run, presets) == (0.58, 0.36)                  # stored: wins over today's preset
-    assert loop.hand_of(loop.Run(task=TASK, scene={}, person="tray"), presets) == (0.48, 0.36)
+    assert loop.hand_of(loop.Run(task=TASK, scene={}, person="tray"), presets) == (0.56, 0.36)
     assert loop.hand_of(loop.Run(task=TASK, scene={}, person="tray", hand="away"), presets) is None
     kept = loop.load_run("replays/the-drop/run.json")
     assert kept.hand == [0.58, 0.36]

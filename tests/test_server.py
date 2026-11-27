@@ -145,7 +145,7 @@ def test_needs_you_approve_the_best_plan_then_the_log_and_the_saved_run(served):
     run = as_json(call("/api/task/next", {"run_id": run_id}))["run"]
     assert run["status"] == "needs_you" and run["approvable"] and len(run["attempts"]) == 1
     assert run["attempts"][0]["frames"] > 0                       # its film, ending where the rule broke
-    assert run["in_the_way_text"] == "The planner's best plan comes within 10 cm of a person: 1 cm."
+    assert run["in_the_way_text"] == "The planner's best plan comes within 10 cm of a person: 3 cm."
 
     refused = call("/api/decide", {"run_id": run_id, "choice": "approve_once", "name": ""})
     assert refused["status"] == 400 and b"name" in refused["body"]

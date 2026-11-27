@@ -35,7 +35,7 @@ from sim.world import THINGS, World  # noqa: E402
 
 WEB = Path(__file__).resolve().parent / "web"
 HOST, PORT = "127.0.0.1", 8765
-PERSON = {"away": None, "laptop": (0.86, 0.02), "tray": (0.48, 0.36)}
+PERSON = {"away": None, "laptop": (0.86, 0.02), "tray": (0.56, 0.36)}
 VOCABULARY = sorted({tag for info in THINGS.values() for tag in info["tags"]})
 TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
          ".js": "text/javascript; charset=utf-8", ".jpg": "image/jpeg", ".woff2": "font/woff2",

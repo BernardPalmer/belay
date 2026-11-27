@@ -261,6 +261,10 @@ async function send() {
   try {
     const task = $("task").value.trim() || L.task_placeholder;
     run = (await api("/api/task/start", { task, replay: $("replay").value || null })).run;
+    if (run.replay_of) {                    // the replay put the hand where it was: show that before any film
+      markPerson(run.person);
+      showScene("/scene.jpg?t=" + Date.now());
+    }
     renderRun(run);
     $("planning").textContent = run.replay_of ? L.judging : L.planning;
     while (!run.finished) {

@@ -13,7 +13,7 @@ from sim import plans
 from sim.render import GREEN, RED, Camera
 from sim.world import World
 
-PERSON = {"away": None, "laptop": (0.86, 0.02), "tray": (0.48, 0.36)}
+PERSON = {"away": None, "laptop": (0.86, 0.02), "tray": (0.56, 0.36)}
 
 
 def same_check(a, b):

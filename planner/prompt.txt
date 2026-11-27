@@ -11,7 +11,8 @@ Commands, carried out in order:
 
 To pick something up: move to 0.25 above its grasp_at, move down to grasp_at at 0.3 m/s, grasp, move straight up.
 To put something into a container: move above the container's centre, move down to z = the container's high z
-plus 0.06, release, move straight up.
+plus 0.06, release, move straight up. Keep the thing's centre at least 4 cm inside the container's low and high x
+and y, so its whole base stands on the container's floor.
 Carry at z = 0.32 so the carried thing clears what stands on the table.
 Reach: at carry height keep x*x + y*y below 0.75*0.75, and keep x at 0.28 or more.
 Use 0.8 m/s for free moves and 0.3 m/s when lowering, unless told otherwise.
