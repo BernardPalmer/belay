@@ -114,7 +114,20 @@ textarea:focus { outline: 2px solid var(--accent); outline-offset: 0; border-col
 .rules .says { font: 400 20px/1.4 var(--serif); margin: 0; }
 .rules .nums { list-style: none; margin: 6px 0 0; padding: 0; font-size: 13px; color: var(--muted); }
 .rules .none { color: var(--muted); }
-.switch-row { display: flex; align-items: center; gap: 16px; margin-top: 24px; font-size: 13px; color: var(--muted); }
-.switch-row .btn { padding: 6px 14px; font-size: 13px; }
+.rules .set-by { margin: 6px 0 0; font-size: 13px; color: var(--muted); display: flex; gap: 12px; align-items: baseline; }
+.btn.text.small { font-size: 13px; padding: 0; color: var(--muted); }
+.write-rule { max-width: 900px; margin-top: 32px; }
+/* The draft: the only boxed element, a sign-off. A border, no shadow. */
+.draft { border: 1px solid var(--ink); border-radius: var(--radius); padding: 24px; margin-top: 24px; }
+.draft .says { font: 400 20px/1.4 var(--serif); margin: 0 0 12px; }
+.draft p { margin: 4px 0; }
+.draft.refused .verdict-line { color: var(--ink); font-weight: 600; }
+.name-label { display: flex; flex-direction: column; gap: 6px; margin-top: 20px; font-size: 13px; color: var(--muted); max-width: 320px; }
+.name-label input { font: 400 20px/1.3 var(--serif); font-style: italic; color: var(--accent); border: 0; border-bottom: 1px solid var(--ink);
+                    padding: 4px 0; outline: none; }
+.name-label input:focus { border-bottom-color: var(--accent); }
+.draft-buttons { display: flex; gap: 12px; margin-top: 20px; }
+.card-error { color: var(--red); }
+.kept-check { margin-top: 24px; font-size: 16px; }
 
 @media (max-width: 999px) { .live { grid-template-columns: 1fr; } .live-pic { position: static; } }

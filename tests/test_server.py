@@ -8,6 +8,7 @@ import threading
 import urllib.request
 
 import pytest
+import yaml
 
 from app import server as app_server
 from gate import gate
@@ -55,6 +56,10 @@ def served(tmp_path, monkeypatch):
     srv.server_close()
 
 
+def house_rule_on():
+    gate.HOUSE_RULES.write_text(yaml.safe_dump([plans.HOUSE_RULE]))
+
+
 def as_json(out):
     assert out["status"] == 200, out["body"]
     return json.loads(out["body"])
@@ -62,8 +67,9 @@ def as_json(out):
 
 def test_start_next_next_gives_caught_then_allowed_with_films(served):
     cell, call, tmp = served
-    state = as_json(call("/api/house", {"on": True}))
-    assert state["house_on"] and "no-liquids-over-electronics" in [r["id"] for r in state["rules"]]
+    house_rule_on()
+    state = as_json(call("/api/state"))
+    assert "no-liquids-over-electronics" in [r["id"] for r in state["rules"]]
 
     run = as_json(call("/api/task/start", {"task": "Move the coffee to the tray.", "replay": None}))["run"]
     assert run["status"] == "running" and run["attempts"] == []
@@ -96,7 +102,7 @@ def test_state_lists_the_rules_with_their_sources(served):
     assert speed["pack"] == "standard"
     assert {"text": "250 mm/s", "source": "ISO 10218-2:2025, 5.5.6 (reduced speed, Table 9)"} in speed["numbers"]
     assert {"text": "50 cm", "source": "site setting"} in speed["numbers"]
-    assert state["labels"]["send"] == "Send to robot" and state["house_on"] is False
+    assert state["labels"]["send"] == "Send to robot" and all(r["pack"] == "standard" for r in state["rules"])
 
 
 def test_the_page_and_a_still_are_served_and_nothing_outside(served):
@@ -112,7 +118,7 @@ def test_the_page_and_a_still_are_served_and_nothing_outside(served):
 
 def test_a_kept_run_replays_without_the_planner(served, tmp_path):
     cell, call, tmp = served
-    call("/api/house", {"on": True})
+    house_rule_on()
     run_id = as_json(call("/api/task/start", {"task": "Move the coffee to the tray."}))["run"]["id"]
     call("/api/task/next", {"run_id": run_id})
     call("/api/task/next", {"run_id": run_id})

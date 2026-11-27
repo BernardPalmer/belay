@@ -1,6 +1,0 @@
-- id: no-liquids-over-electronics
-  pack: house
-  says: Never carry liquids over electronics.
-  type: no_carry_over
-  carried_tag: liquid
-  over_tag: electronics

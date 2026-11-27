@@ -7,13 +7,16 @@ import mujoco
 import numpy as np
 from PIL import Image
 
+PERSON_IN_CELL = 1.2                  # metres in x: beyond this the person is parked outside the cell (as in world.py)
 GREEN = (0.10, 0.50, 0.29, 1.0)
 RED = (0.70, 0.15, 0.12, 1.0)
 GREY = (0.45, 0.47, 0.50, 0.9)
 
 VIEWS = {
     # where the camera looks, how far away it is, and from which side (degrees)
-    "operator": dict(lookat=(0.44, 0.0, 0.20), distance=1.72, azimuth=156, elevation=-27),
+    # closer and more from the side, so arm and table fill the frame; checked over whole carries: the arm keeps at
+    # least 20 px at the top, the mug and the person's hand stay in, only the table's near corner may be cut
+    "operator": dict(lookat=(0.50, 0.0, 0.32), distance=1.38, azimuth=132, elevation=-24),
     "side": dict(lookat=(0.45, 0.0, 0.14), distance=1.65, azimuth=128, elevation=-24),
     "top": dict(lookat=(0.47, 0.0, 0.0), distance=1.60, azimuth=180, elevation=-89),
 }
@@ -36,6 +39,8 @@ class Camera:
 
     def frame(self, world, paths=(), marks=()):
         """One RGB frame. `paths` is a list of (points, colour); `marks` a list of (point, colour, radius)."""
+        # group 4 is the person: drawn only while the hand is in the cell, not when parked outside it
+        self.option.geomgroup[4] = int(world.data.mocap_pos[0][0] < PERSON_IN_CELL)
         self.renderer.update_scene(world.data, camera=self.cam, scene_option=self.option)
         scene = self.renderer.scene
         for points, colour in paths:

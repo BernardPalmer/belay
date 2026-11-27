@@ -21,6 +21,31 @@ NO_PLAN = "No plan: the planner gave an invalid answer twice ({reason})."
 NO_API = "No plan: the planner could not be reached ({reason})."
 INVALID_RETRY = "Your last answer was not a valid plan: {reason}. Call propose_plan again with a valid plan."
 
+# ---------- rules from plain words (drafting/draft.py, gate/validate.py, app/server.py) ----------
+DRAFTER_UNREACHABLE = "The drafter could not be reached ({reason})."
+DRAFTER_NO_ANSWER = "The drafter gave no usable answer ({reason})."
+DESCRIBE_SPEED = "Caught when the arm moves faster than {limit}."
+DESCRIBE_SPEED_NEAR = "Caught when the arm moves faster than {limit} while a person is within {near}."
+DESCRIBE_SEPARATION = "Caught when the arm, or anything it holds, comes closer than {limit} to a person."
+DESCRIBE_CONTACT_PERSON = "Caught when the arm, or anything it holds, touches a person."
+DESCRIBE_CONTACT = "Caught when the arm touches something tagged {tag}."
+DESCRIBE_CARRY = "Caught when something tagged {carried} is carried above something tagged {over}."
+PROBLEM_TYPE = "Belay has no check called {type}."
+PROBLEM_MISSING = "The draft is missing {field}."
+PROBLEM_EXTRA = "The draft has {field}, which this check does not use."
+PROBLEM_QUANTITY = "{field} must be a number with a unit."
+PROBLEM_UNIT = "{field} must be {kind}, in {units}."
+PROBLEM_TAG = "Belay knows no tag called {tag}. Known tags: {known}."
+PROBLEM_NUMBER = "The sentence does not say {value} {unit}. Belay does not guess numbers."
+SPEED_KIND = "a speed"
+DISTANCE_KIND = "a distance"
+SOURCE_SITE = "site setting, {name}, {date}"
+KEPT_CAUGHT = "This rule would have caught the kept run {name}."
+KEPT_UNCHANGED = "This rule changes nothing for the kept run {name}."
+NEEDS_NAME = "Write your name to approve a rule."
+STANDARD_FIXED = "Standard rules cannot be removed here."
+UNKNOWN_DRAFT = "That draft is gone. Draft the rule again."
+
 # ---------- the command line (run_task.py) ----------
 TASK = "Task: {task}"
 RULES = "{n} rules loaded: {packs}."
@@ -78,9 +103,19 @@ UI = {
     "rules_standard": "Standard",
     "rules_house": "House rules",
     "rules_house_none": "No house rules yet.",
-    "house_switch": "Temporary switch: never carry liquids over electronics",
-    "house_on": "On",
-    "house_off": "Off",
+    "rule_write": "Write a rule in plain words",
+    "rule_placeholder": "Never carry liquids over electronics.",
+    "draft": "Draft",
+    "drafting": "Drafting...",
+    "will_check": "Belay will check: {check}",
+    "your_name": "Your name",
+    "approve": "Approve",
+    "discard": "Discard",
+    "cannot_check": "Belay cannot check this sentence.",
+    "rejected": "The draft was rejected.",
+    "set_by": "Set by {name}, {date}",
+    "remove": "Remove",
+    "approved": "Approved. The gate uses this rule from now on.",
     "log_title": "Log",
     "log_empty": "Nothing yet.",
     "error": "Something went wrong: {error}",

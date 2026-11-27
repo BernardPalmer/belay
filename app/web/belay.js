@@ -203,11 +203,82 @@ function renderRules(state) {
       for (const n of rule.numbers) ul.append(el("li", "", n.source ? `${n.text} · ${n.source}` : n.text));
       li.append(ul);
     }
+    if (rule.pack !== "standard") {
+      const foot = el("p", "set-by");
+      if (rule.set_by) foot.append(el("span", "", fmt(L.set_by, { name: rule.set_by, date: rule.set_at }) + " "));
+      const rm = el("button", "btn text small", L.remove);
+      rm.addEventListener("click", () => removeRule(rule.id));
+      foot.append(rm);
+      li.append(foot);
+    }
     (rule.pack === "standard" ? std : house).append(li);
   }
   if (!house.children.length) house.append(el("li", "none", L.rules_house_none));
-  $("house").textContent = state.house_on ? L.house_on : L.house_off;
-  $("house").dataset.on = state.house_on ? "1" : "";
+}
+
+function showDraft(d) {
+  const card = $("draft-card");
+  card.replaceChildren();
+  card.hidden = false;
+  card.className = "draft" + (d.draft_id ? "" : " refused");
+  card.append(el("p", "says", d.sentence));
+  if (!d.draft_id) {                          // refused: plain words, no Approve
+    card.append(el("p", "verdict-line", d.refusal));
+    for (const p of d.problems || []) card.append(el("p", "", p));
+    const discard = el("button", "btn secondary", L.discard);
+    discard.addEventListener("click", clearDraft);
+    const row = el("div", "draft-buttons");
+    row.append(discard);
+    card.append(row);
+    return;
+  }
+  card.append(el("p", "", d.check));
+  const label = el("label", "name-label");
+  label.append(el("span", "", L.your_name));
+  const name = el("input");
+  name.type = "text"; name.id = "approver"; name.autocomplete = "name";
+  label.append(name);
+  card.append(label);
+  const buttons = el("div", "draft-buttons");
+  const approve = el("button", "btn primary", L.approve);
+  const discard = el("button", "btn secondary", L.discard);
+  approve.addEventListener("click", () => approveDraft(d.draft_id, name.value));
+  discard.addEventListener("click", clearDraft);
+  buttons.append(approve, discard);
+  card.append(buttons);
+  card.append(el("p", "card-error"));
+  name.focus();
+}
+function clearDraft() {
+  $("draft-card").hidden = true;
+  $("draft-card").replaceChildren();
+}
+async function draftRule() {
+  const sentence = $("rule-text").value.trim();
+  if (!sentence) return;
+  $("draft").disabled = true; $("drafting").hidden = false; $("kept-check").hidden = true;
+  clearDraft();
+  try { showDraft(await api("/api/rules/draft", { sentence })); }
+  catch (err) { showDraft({ sentence, refusal: err.message, problems: [] }); }
+  finally { $("draft").disabled = false; $("drafting").hidden = true; }
+}
+async function approveDraft(draft_id, name) {
+  try {
+    const out = await api("/api/rules/approve", { draft_id, name });
+    renderRules(out);
+    clearDraft();
+    $("rule-text").value = "";
+    const k = $("kept-check");
+    k.textContent = [L.approved, out.kept_check].filter(Boolean).join(" ");
+    k.hidden = false;
+  } catch (err) {
+    const e = document.querySelector("#draft-card .card-error");
+    if (e) e.textContent = err.message;
+  }
+}
+async function removeRule(id) {
+  try { renderRules(await api("/api/rules/remove", { id })); $("kept-check").hidden = true; }
+  catch (err) { showError(err); }
 }
 
 // ---------- start ----------
@@ -231,9 +302,8 @@ async function init() {
   $("task").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
   document.querySelectorAll("[data-person]").forEach((b) => b.addEventListener("click", () => scene({ person: b.dataset.person })));
   $("reset").addEventListener("click", () => scene({ reset: true }));
-  $("house").addEventListener("click", async () => {
-    try { renderRules(await api("/api/house", { on: !$("house").dataset.on })); } catch (err) { showError(err); }
-  });
+  $("draft").addEventListener("click", draftRule);
+  $("rule-text").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); draftRule(); } });
   $("scrub").addEventListener("input", () => { stop(); showFrame(+$("scrub").value); });
   $("playpause").addEventListener("click", () => (P.timer ? stop() : resume()));
   window.addEventListener("hashchange", () => showView(location.hash.slice(1)));

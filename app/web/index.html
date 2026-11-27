@@ -64,9 +64,15 @@
     <ul class="rules" id="rules-standard"></ul>
     <h2 class="group" data-l="rules_house"></h2>
     <ul class="rules" id="rules-house"></ul>
-    <div class="switch-row">
-      <span data-l="house_switch"></span>
-      <button class="btn secondary" id="house"></button>
+    <div class="write-rule">
+      <label class="field-label" for="rule-text" data-l="rule_write"></label>
+      <textarea id="rule-text" rows="2" data-lp="rule_placeholder"></textarea>
+      <div class="send-row">
+        <button class="btn primary" id="draft" data-l="draft"></button>
+        <span class="muted" id="drafting" hidden data-l="drafting"></span>
+      </div>
+      <div class="draft" id="draft-card" hidden></div>
+      <p class="kept-check" id="kept-check" hidden></p>
     </div>
   </section>
 

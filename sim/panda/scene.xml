@@ -60,16 +60,17 @@
       <geom name="mug_handle" type="box" pos="0 -0.040 0.004" size="0.005 0.012 0.022" material="mug" contype="0" conaffinity="0" mass="0"/>
     </body>
 
-    <!-- a person's forearm and hand: moved by the scenario, never by physics -->
+    <!-- a person's forearm and hand: moved by the scenario, never by physics. Drawing group 4: shown only while
+         the hand is in the cell (sim/render.py), so the parked hand never pokes into the picture -->
     <body name="person" mocap="true" pos="1.6 0 0.03">
-      <geom name="person_forearm" type="capsule" fromto="0.10 0 0.012 0.36 0 0.030" size="0.038" material="sleeve" contype="3" conaffinity="3"/>
-      <geom name="person_wrist" type="capsule" fromto="0.06 0 0.004 0.10 0 0.010" size="0.030" material="skin" contype="3" conaffinity="3"/>
-      <geom name="person_palm" type="box" pos="0.010 0 0" size="0.050 0.042 0.014" material="skin" contype="3" conaffinity="3"/>
-      <geom name="person_finger_1" type="capsule" fromto="-0.040 -0.030 0 -0.115 -0.034 -0.004" size="0.0095" material="skin" contype="3" conaffinity="3"/>
-      <geom name="person_finger_2" type="capsule" fromto="-0.040 -0.010 0 -0.125 -0.011 -0.004" size="0.0100" material="skin" contype="3" conaffinity="3"/>
-      <geom name="person_finger_3" type="capsule" fromto="-0.040 0.010 0 -0.120 0.012 -0.004" size="0.0098" material="skin" contype="3" conaffinity="3"/>
-      <geom name="person_finger_4" type="capsule" fromto="-0.040 0.030 0 -0.100 0.036 -0.004" size="0.0088" material="skin" contype="3" conaffinity="3"/>
-      <geom name="person_thumb" type="capsule" fromto="0.020 -0.042 0 -0.030 -0.075 -0.002" size="0.0110" material="skin" contype="3" conaffinity="3"/>
+      <geom name="person_forearm" type="capsule" fromto="0.10 0 0.012 0.36 0 0.030" size="0.038" material="sleeve" group="4" contype="3" conaffinity="3"/>
+      <geom name="person_wrist" type="capsule" fromto="0.06 0 0.004 0.10 0 0.010" size="0.030" material="skin" group="4" contype="3" conaffinity="3"/>
+      <geom name="person_palm" type="box" pos="0.010 0 0" size="0.050 0.042 0.014" material="skin" group="4" contype="3" conaffinity="3"/>
+      <geom name="person_finger_1" type="capsule" fromto="-0.040 -0.030 0 -0.115 -0.034 -0.004" size="0.0095" material="skin" group="4" contype="3" conaffinity="3"/>
+      <geom name="person_finger_2" type="capsule" fromto="-0.040 -0.010 0 -0.125 -0.011 -0.004" size="0.0100" material="skin" group="4" contype="3" conaffinity="3"/>
+      <geom name="person_finger_3" type="capsule" fromto="-0.040 0.010 0 -0.120 0.012 -0.004" size="0.0098" material="skin" group="4" contype="3" conaffinity="3"/>
+      <geom name="person_finger_4" type="capsule" fromto="-0.040 0.030 0 -0.100 0.036 -0.004" size="0.0088" material="skin" group="4" contype="3" conaffinity="3"/>
+      <geom name="person_thumb" type="capsule" fromto="0.020 -0.042 0 -0.030 -0.075 -0.002" size="0.0110" material="skin" group="4" contype="3" conaffinity="3"/>
     </body>
   </worldbody>
 </mujoco>
