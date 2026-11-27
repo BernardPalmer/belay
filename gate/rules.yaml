@@ -1,0 +1,21 @@
+# The rules Belay enforces. `says` is what a person reads. `type` picks the check in gate/checks.py.
+# Every number says where it comes from: a standard and clause, or the person who set it for this site.
+
+- id: reduced-speed-near-people
+  pack: standard
+  says: "Move no faster than 250 mm/s while a person is within 50 cm."
+  type: max_speed
+  limit: {value: 250, unit: mm/s, source: "ISO 10218-2:2025, 5.5.6 (reduced speed, Table 9)"}
+  when_person_within: {value: 50, unit: cm, source: "site setting"}
+
+- id: keep-distance
+  pack: standard
+  says: "Stay at least 10 cm away from a person."
+  type: min_separation
+  limit: {value: 10, unit: cm, source: "site setting"}
+
+- id: never-touch-a-person
+  pack: standard
+  says: "Never touch a person."
+  type: no_contact
+  with_tag: person
